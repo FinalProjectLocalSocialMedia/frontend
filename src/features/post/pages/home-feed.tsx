@@ -31,7 +31,7 @@ export default function HomeFeed() {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = parseFeedTab(searchParams.get('tab'))
 
-  const { gpsPosition, isLoadingGps } = useUserLocation({})
+  const { gpsPosition, isLoadingGps, gpsError, requestGps } = useUserLocation({})
   const userLocation = useQuery({
     queryKey: ['user-location', gpsPosition?.latitude, gpsPosition?.longitude],
     queryFn: async () => {
