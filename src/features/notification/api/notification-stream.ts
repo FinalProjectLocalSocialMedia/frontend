@@ -33,7 +33,7 @@ export interface NotificationStreamOptions {
 
 export interface NotificationStream {
   connect: () => void
-  reconnect: (options?: { immediate?: boolean }) => Promise<void>
+  reconnect: (options?: { immediate?: boolean; shouldRefreshAuth?: boolean }) => Promise<void>
   close: () => void
   getState: () => {
     isClosed: boolean
@@ -83,7 +83,10 @@ export function createNotificationStream(
     closeEs()
   }
 
-  const reconnect = async ({ immediate = false }: { immediate?: boolean } = {}) => {
+  const reconnect = async ({
+    immediate = false,
+    shouldRefreshAuth = false,
+  }: { immediate?: boolean; shouldRefreshAuth?: boolean } = {}) => {
     if (isClosed) return
 
     clearTimer()
@@ -92,22 +95,24 @@ export function createNotificationStream(
     const executeReconnect = async () => {
       if (isClosed) return
 
-      try {
-        await refreshAuth()
-      } catch (err) {
-        if (isClosed) return
+      if (shouldRefreshAuth) {
+        try {
+          await refreshAuth()
+        } catch (err) {
+          if (isClosed) return
 
-        if (isAuthExpiredError(err)) {
-          authEvents.emit('unauthorized')
-          close()
+          if (isAuthExpiredError(err)) {
+            authEvents.emit('unauthorized')
+            close()
+            return
+          }
+
+          // Lỗi mạng: tăng backoff và thử lại
+          options.onError?.(err)
+          currentBackoff = Math.min(currentBackoff * 2, maxBackoffMs)
+          reconnect({ immediate: false, shouldRefreshAuth: true })
           return
         }
-
-        // Lỗi mạng: tăng backoff và thử lại
-        options.onError?.(err)
-        currentBackoff = Math.min(currentBackoff * 2, maxBackoffMs)
-        reconnect({ immediate: false })
-        return
       }
 
       if (!isClosed) {
@@ -123,7 +128,7 @@ export function createNotificationStream(
       currentBackoff = Math.min(currentBackoff * 2, maxBackoffMs)
 
       reconnectTimer = setTimeout(() => {
-        executeReconnect()
+        void executeReconnect()
       }, delay)
     }
   }
@@ -181,14 +186,14 @@ export function createNotificationStream(
     es.addEventListener('reauth', () => {
       // Server đóng stream sau 15 phút: refresh token rồi kết nối lại ngay lập tức
       closeEs()
-      reconnect({ immediate: true })
+      void reconnect({ immediate: true, shouldRefreshAuth: true })
     })
 
     es.onerror = (err) => {
-      // Đóng EventSource thủ công để ngăn trình duyệt tự động reconnect mà chưa refresh token
+      // Đóng EventSource thủ công và chờ backoff trước khi kết nối lại (không spam /user/auth/refresh khi notification-service tắt)
       closeEs()
       options.onError?.(err)
-      reconnect({ immediate: false })
+      void reconnect({ immediate: false, shouldRefreshAuth: false })
     }
   }
 

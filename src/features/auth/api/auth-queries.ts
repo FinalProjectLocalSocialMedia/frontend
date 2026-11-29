@@ -1,4 +1,6 @@
+import { isAxiosError } from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isAuthExpiredError } from '@/lib/api-client'
 import { authApi } from './auth-api'
 import type { AuthUser, LoginRequest, RegisterRequest } from '../types/auth'
 
@@ -13,11 +15,25 @@ export function useMeQuery() {
     queryFn: async () => {
       try {
         return await authApi.getMe()
-      } catch {
-        return null
+      } catch (err) {
+        if (
+          isAuthExpiredError(err) ||
+          (isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 403))
+        ) {
+          return null
+        }
+        throw err
       }
     },
-    retry: false,
+    retry: (failureCount, err) => {
+      if (
+        isAuthExpiredError(err) ||
+        (isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 403))
+      ) {
+        return false
+      }
+      return failureCount < 1
+    },
     staleTime: 5 * 60 * 1000, // 5 phút
     refetchOnWindowFocus: false,
   })

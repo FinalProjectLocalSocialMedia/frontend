@@ -10,7 +10,7 @@ import { useTrendingPostsQuery, useTrendingKeywordsQuery } from '@/features/post
 import { useQuery } from '@tanstack/react-query'
 import { Spinner } from '@/components/ui/spinner'
 import { useUserLocation } from '@/features/map/hooks/use-user-location'
-import { getPlaceFromGeoPoint } from '../api/google-map-api'
+import { getPlaceFromGeoPoint, resolveReverseGeocodeAnchor } from '../api/google-map-api'
 import { PostCard } from '../components/post-card'
 import type { PostSearchItem } from '@/features/post/types/post'
 import type { TrendingPostDto } from '../types/trending'
@@ -32,13 +32,15 @@ export default function HomeFeed() {
   const activeTab = parseFeedTab(searchParams.get('tab'))
 
   const { gpsPosition, isLoadingGps, gpsError, requestGps } = useUserLocation({})
+  const geocodeAnchor = resolveReverseGeocodeAnchor(gpsPosition)
   const userLocation = useQuery({
-    queryKey: ['user-location', gpsPosition?.latitude, gpsPosition?.longitude],
+    queryKey: ['user-location', geocodeAnchor?.latitude, geocodeAnchor?.longitude],
     queryFn: async () => {
-      if (!gpsPosition) return null
-      return getPlaceFromGeoPoint(gpsPosition)
+      if (!geocodeAnchor) return null
+      return getPlaceFromGeoPoint(geocodeAnchor)
     },
-    enabled: !!gpsPosition,
+    enabled: !!geocodeAnchor,
+    staleTime: Infinity,
   })
 
   const nearby_map_last_view =
@@ -97,6 +99,8 @@ export default function HomeFeed() {
               gpsPosition={gpsPosition}
               radiusKm={radiusKm}
               isLoadingGps={isLoadingGps}
+              gpsError={gpsError}
+              requestGps={requestGps}
               userLocation={userLocation}
               activeTab={activeTab}
             />
