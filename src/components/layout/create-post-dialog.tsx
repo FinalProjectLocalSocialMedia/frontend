@@ -24,7 +24,10 @@ import type { PostMedia } from '@/features/post/types/post-media'
 import type { PostCursorPage } from '@/features/post/types/post'
 import { currentLocation } from '@/lib/mock-nearby'
 import { useUserLocation } from '@/features/map/hooks/use-user-location'
-import { getPlaceFromGeoPoint } from '@/features/post/api/google-map-api'
+import {
+  getPlaceFromGeoPoint,
+  resolveReverseGeocodeAnchor,
+} from '@/features/post/api/google-map-api'
 
 const MAX_LENGTH = 280
 const POST_MEDIA_TYPES = ['IMAGE', 'VIDEO'] as const
@@ -43,18 +46,19 @@ export function CreatePostDialog({
     allowedTypes: POST_MEDIA_TYPES,
   })
   const { gpsPosition, isLoadingGps } = useUserLocation({})
-  const hasGPS = gpsPosition?.latitude != null && gpsPosition?.longitude != null
+  const geocodeAnchor = resolveReverseGeocodeAnchor(gpsPosition)
+  const hasGPS = geocodeAnchor?.latitude != null && geocodeAnchor?.longitude != null
 
-  const userLocation= useQuery({
-    queryKey: ['user-location', gpsPosition?.latitude, gpsPosition?.longitude],
+  const userLocation = useQuery({
+    queryKey: ['user-location', geocodeAnchor?.latitude, geocodeAnchor?.longitude],
     queryFn: async () => {
-      if (!gpsPosition) {
-        console.log('GPS position is not available yet.')
+      if (!geocodeAnchor) {
         return null
       }
-      return getPlaceFromGeoPoint(gpsPosition)
+      return getPlaceFromGeoPoint(geocodeAnchor)
     },
-    enabled: !!hasGPS,
+    enabled: open && !!hasGPS,
+    staleTime: Infinity,
   })
 
   const createPostMutation = useMutation({

@@ -99,7 +99,7 @@ export function useFollowingPosts(){
         limit: FEED_PAGE_SIZE,
       }),
     getNextPageParam: (lastPage) => lastPage.page.nextCursor || undefined,
-    staleTime: 0,
+    staleTime: 30_000,
   })
 }
 

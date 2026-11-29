@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { navItems } from '@/lib/nav'
 import { useAuth } from '@/lib/auth-context'
+import { preloadExplorePage } from '@/lib/preload-explore'
 import { getDisplayName } from '@/features/auth/types/auth'
 import { useNavBadges } from './nav-badges-context'
 import { ThemeToggle } from './theme-toggle'
@@ -76,6 +77,12 @@ export function Sidebar({ onCreate }: { onCreate: () => void }) {
                 key={to}
                 to={to}
                 end={end}
+                onMouseEnter={
+                  to === '/explore' ? () => void preloadExplorePage().catch(() => {}) : undefined
+                }
+                onFocus={
+                  to === '/explore' ? () => void preloadExplorePage().catch(() => {}) : undefined
+                }
                 aria-label={badgeCount > 0 ? `${label}, ${badgeCount} chưa đọc` : undefined}
                 className={({ isActive }) =>
                   cn(

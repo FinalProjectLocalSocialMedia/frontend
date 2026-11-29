@@ -13,9 +13,23 @@ import { GeoPoint } from "../types/geo-point"
 import { LatestFeed } from "./latest-feed"
 
 
-export const NearbyFeed = ({ gpsPosition, radiusKm, activeTab, userLocation, isLoadingGps }
-    : { gpsPosition: GeoPoint | null; radiusKm: number; activeTab: string; userLocation: any; isLoadingGps: boolean }
-) => {
+export const NearbyFeed = ({
+    gpsPosition,
+    radiusKm,
+    activeTab,
+    userLocation,
+    isLoadingGps,
+    gpsError,
+    requestGps,
+}: {
+    gpsPosition: GeoPoint | null
+    radiusKm: number
+    activeTab: string
+    userLocation: any
+    isLoadingGps: boolean
+    gpsError: boolean
+    requestGps: () => void
+}) => {
 
     const openCreate = useCreatePost()
     const [lastSeen, setLastSeen] = useState<{ id?: string; createdAt?: string } | undefined>(undefined)
@@ -73,6 +87,35 @@ export const NearbyFeed = ({ gpsPosition, radiusKm, activeTab, userLocation, isL
                 </div>
             </button>
 
+            {gpsError && (
+              <div
+                role="status"
+                className="mt-4 flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 size-5 shrink-0 text-primary" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      Không truy cập được vị trí của bạn để hiện bài viết gần đây
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Hãy cấp quyền truy cập vị trí trên trình duyệt để xem các bài viết xung quanh bạn.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={requestGps}
+                  disabled={isLoadingGps}
+                  className="shrink-0 self-start sm:self-center"
+                >
+                  {isLoadingGps ? 'Đang thử lại...' : 'Thử lại'}
+                </Button>
+              </div>
+            )}
+            
             <LatestFeed
                 gpsPosition={gpsPosition}
                 lastSeen={lastSeen}
@@ -92,7 +135,7 @@ export const NearbyFeed = ({ gpsPosition, radiusKm, activeTab, userLocation, isL
                     />
                 ))}
 
-                {feed.isPending && (
+                {feed.isPending && !gpsError && (
                     <div role="status" className="flex justify-center py-12">
                         <Spinner />
                         <span className="sr-only">Đang tải bảng tin</span>

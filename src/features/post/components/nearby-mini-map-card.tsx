@@ -5,6 +5,7 @@ import { latLngToCell } from 'h3-js'
 import { latLngToPixel } from '@/components/map/geo'
 import type { GeoPoint } from '@/components/map/map-types'
 import { VITE_GOOGLE_MAPS_API_KEY, VITE_GOOGLE_MAPS_ID } from '@/config/env'
+import { preloadExplorePage } from '@/lib/preload-explore'
 import { useMiniMapPreview } from '../api/post-queries'
 
 const DEFAULT_PREVIEW_CENTER: GeoPoint = { latitude: 21.0285, longitude: 105.8542 }
@@ -171,6 +172,8 @@ export function NearbyMiniMapCard({ gpsPosition }: NearbyMiniMapCardProps) {
   return (
     <Link
       to={exploreTo}
+      onMouseEnter={() => void preloadExplorePage().catch(() => {})}
+      onFocus={() => void preloadExplorePage().catch(() => {})}
       aria-label="Mở bản đồ quanh bạn"
       data-testid="nearby-mini-map-card"
       className="group relative block h-[190px] w-full overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-all hover:border-primary/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
