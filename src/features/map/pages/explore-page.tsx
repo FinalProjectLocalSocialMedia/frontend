@@ -8,9 +8,7 @@ import { haversineMeters } from '@/components/map/geo'
 import { RadiusControl } from '../components/radius-control'
 import { WindowControl } from '../components/window-control'
 import { LocateButton } from '../components/locate-button'
-import { PickLocationButton } from '../components/pick-location-button'
 import { UserLocationDot } from '../components/user-location-dot'
-import { CenterPin } from '../components/center-pin'
 import { RadiusCircle } from '../components/radius-circle'
 import { MapSearchBar } from '../components/map-search-bar'
 import { DensityLayer } from '../components/density-layer'
@@ -61,7 +59,6 @@ export default function ExplorePage() {
   const [redPinPosition, setRedPinPosition] = useState<GeoPoint | null>(
     initialPinnedPlace?.location ?? null,
   )
-  const [isPickingLocation, setIsPickingLocation] = useState(false)
   const [searchInputValue, setSearchInputValue] = useState(
     initialPinnedPlace?.name ?? urlState.searchQuery ?? '',
   )
@@ -200,24 +197,6 @@ export default function ExplorePage() {
     }))
   }, [urlState.window])
 
-  // Xử lý click trên bản đồ khi đang ở chế độ Chọn vị trí
-  const handleMapClick = useCallback(
-    (e: google.maps.MapMouseEvent) => {
-      if (!isPickingLocation || !e.latLng) return
-
-      const clickedPoint: GeoPoint = {
-        latitude: e.latLng.lat(),
-        longitude: e.latLng.lng(),
-      }
-
-      setAreaCenter(clickedPoint)
-      setSource('PICKED')
-      setIsPickingLocation(false)
-      toast.success('Đã chọn vị trí tâm khu vực mới')
-    },
-    [isPickingLocation, setSource],
-  )
-
   // Xử lý click nút Vị trí của tôi
   const handleLocateMe = useCallback(() => {
     if (gpsPosition) {
@@ -246,7 +225,6 @@ export default function ExplorePage() {
           center={areaCenter}
           zoom={urlState.zoom}
           onIdle={handleMapIdle}
-          onMapClick={handleMapClick}
           onMapReady={(map) => {
             mapRef.current = map
             const state = routerLocation.state as {
@@ -285,7 +263,7 @@ export default function ExplorePage() {
               })
             }
           }}
-          className={`size-full ${isPickingLocation ? 'cursor-crosshair' : ''}`}
+          className="size-full"
         >
           {/* Lớp mật độ hoạt động (Pha 2 & Pha 2B: HEATMAP hoặc HEX) */}
           <DensityLayer
@@ -324,9 +302,6 @@ export default function ExplorePage() {
               zIndex={1000}
             />
           )}
-
-          {/* Ghim tâm khu vực khi người dùng chủ động chọn */}
-          {urlState.source === 'PICKED' && <CenterPin position={areaCenter} />}
 
           {/* Vòng tròn bán kính quanh tâm khu vực */}
           <RadiusCircle
@@ -425,16 +400,12 @@ export default function ExplorePage() {
             />
           </div>
 
-          {/* Góc trên bên phải: Chuyển chế độ mật độ, Nút chọn vị trí, Nút định vị GPS & Bộ chọn khoảng thời gian */}
+          {/* Góc trên bên phải: Nút định vị GPS & Bộ chọn khoảng thời gian */}
           <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
             {/* <DensityModeControl
               value={urlState.densityMode}
               onChange={setDensityMode}
             /> */}
-            <PickLocationButton
-              isPicking={isPickingLocation}
-              onToggle={() => setIsPickingLocation((prev) => !prev)}
-            />
             <LocateButton
               onClick={handleLocateMe}
               isActive={urlState.source === 'GPS'}
@@ -468,15 +439,6 @@ export default function ExplorePage() {
           {/* Góc dưới bên phải: Bảng theo dõi hiệu năng (Performance HUD) */}
           {/* <PerformanceHUD metrics={metrics} /> */}
         </div>
-
-        {/* Banner hướng dẫn khi đang ở chế độ chọn vị trí */}
-        {isPickingLocation && (
-          <div className="pointer-events-none absolute bottom-6 inset-x-0 z-20 flex justify-center px-4">
-            <div className="pointer-events-auto animate-bounce rounded-full border border-primary/20 bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-lg">
-              Nhấp chuột vào một vị trí trên bản đồ để đặt làm tâm khu vực
-            </div>
-          </div>
-        )}
       </GoogleMapsProvider>
     </div>
   )

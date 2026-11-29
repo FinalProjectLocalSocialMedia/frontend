@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { GoogleMapsProvider } from '@/components/map/google-maps-provider'
+import { preloadExplorePage } from '@/lib/preload-explore'
 import { BottomNav } from './bottom-nav'
 import { CreatePostContext } from './create-post-context'
 import { CreatePostDialog } from './create-post-dialog'
@@ -21,20 +23,42 @@ export function AppLayout() {
     window.scrollTo(0, 0)
   }, [pathname])
 
+  // Tải ngầm JS chunk của ExplorePage sau khi trang hiện tại đã render xong và trình duyệt rảnh
+  useEffect(() => {
+    if (pathname === '/explore') return
+
+    const scheduleIdle =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? (cb: () => void) => {
+            const id = window.requestIdleCallback(cb, { timeout: 2500 })
+            return () => window.cancelIdleCallback(id)
+          }
+        : (cb: () => void) => {
+            const id = setTimeout(cb, 1500)
+            return () => clearTimeout(id)
+          }
+
+    return scheduleIdle(() => {
+      void preloadExplorePage().catch(() => {})
+    })
+  }, [pathname])
+
   return (
-    <CreatePostContext.Provider value={openCreate}>
-      <div className="mx-auto flex min-h-dvh max-w-[1440px] bg-background text-foreground">
-        <Sidebar onCreate={openCreate} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* The chat and explore pages have their own headers/full-height layout, so skip the global one. */}
-          {pathname !== '/messages' && pathname !== '/explore' && <MobileHeader />}
-          <main className="min-w-0 flex-1 pb-[var(--bottom-nav-h)]">
-            <Outlet />
-          </main>
+    <GoogleMapsProvider>
+      <CreatePostContext.Provider value={openCreate}>
+        <div className="mx-auto flex min-h-dvh max-w-[1440px] bg-background text-foreground">
+          <Sidebar onCreate={openCreate} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            {/* The chat and explore pages have their own headers/full-height layout, so skip the global one. */}
+            {pathname !== '/messages' && pathname !== '/explore' && <MobileHeader />}
+            <main className="min-w-0 flex-1 pb-[var(--bottom-nav-h)]">
+              <Outlet />
+            </main>
+          </div>
         </div>
-      </div>
-      <BottomNav onCreate={openCreate} />
-      <CreatePostDialog open={createOpen} onOpenChange={setCreateOpen} />
-    </CreatePostContext.Provider>
+        <BottomNav onCreate={openCreate} />
+        <CreatePostDialog open={createOpen} onOpenChange={setCreateOpen} />
+      </CreatePostContext.Provider>
+    </GoogleMapsProvider>
   )
 }

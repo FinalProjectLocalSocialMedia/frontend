@@ -12,9 +12,15 @@ import { NotificationPage } from '@/features/notification/pages/notification-pag
 import AuthPage from '@/features/auth/pages/auth-page'
 
 import { RequireAuth } from '@/features/auth/components/guards'
+import { preloadExplorePage } from '@/lib/preload-explore'
 
 const AdminRoutes = lazy(() => import('@/routes/admin-routes'))
-const ExplorePage = lazy(() => import('@/features/map/pages/explore-page'))
+const ExplorePage = lazy(
+  () =>
+    preloadExplorePage() as Promise<{
+      default: React.ComponentType
+    }>,
+)
 
 export function AppRouter() {
   return (

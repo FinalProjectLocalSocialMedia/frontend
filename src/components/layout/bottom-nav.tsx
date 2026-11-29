@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { bottomNavLeft, bottomNavRight, type NavItem } from '@/lib/nav'
+import { preloadExplorePage } from '@/lib/preload-explore'
 import { useNavBadges } from './nav-badges-context'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +14,8 @@ function BottomNavLink({ to, label, icon: Icon, end, badgeCount = 0 }: NavItem &
     <NavLink
       to={to}
       end={end}
+      onMouseEnter={to === '/explore' ? () => void preloadExplorePage().catch(() => {}) : undefined}
+      onTouchStart={to === '/explore' ? () => void preloadExplorePage().catch(() => {}) : undefined}
       aria-label={badgeCount > 0 ? `${label}, ${badgeCount} chưa đọc` : undefined}
       className={({ isActive }) =>
         cn(
