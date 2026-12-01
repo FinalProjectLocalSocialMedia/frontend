@@ -39,16 +39,27 @@ export function ChatAvatar({
   avatarUrl,
   small = false,
   online,
+  empty = false,
 }: {
   id?: string
   name?: string
   avatarUrl?: string
   small?: boolean
   online?: boolean
+  empty?: boolean
 }) {
   const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
   const mock = isTestEnv && id ? userById(id) : null
   const displayName = name || mock?.name || 'User'
+
+  if (empty) {
+    return (
+      <UiAvatar size={small ? 'sm' : 'default'} aria-label={displayName} className="relative">
+        <AvatarFallback className="bg-muted" />
+      </UiAvatar>
+    )
+  }
+
   const initials = getInitials(displayName)
   const color = mock?.color || getColorForName(displayName)
   const isOnline = online ?? mock?.online

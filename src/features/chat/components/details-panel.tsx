@@ -16,6 +16,7 @@ import { ChatAvatar } from './chat-avatar'
 
 type Props = {
   conversation: Conversation
+  currentUserId?: string
   asSheet: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -50,6 +51,7 @@ function Action({
 
 function DetailsBody({
   conversation,
+  currentUserId,
   onMute,
   onBlock,
   onReport,
@@ -64,11 +66,25 @@ function DetailsBody({
         {conversation.memberIds.map((id) => {
           const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
           const user = isTestEnv ? userById(id) : null
-          const memberName = user?.name || (id === 'me' ? 'Bạn' : conversation.name || 'Thành viên')
-          const memberUsername = user?.username || ''
+          const isSelf = id === 'me' || (Boolean(currentUserId) && id === currentUserId)
+          const isLockedPartner = Boolean(conversation.partnerLocked && !isSelf)
+          const memberName = isLockedPartner
+            ? 'Người dùng Nearby'
+            : user?.name || (isSelf ? 'Bạn' : conversation.name || 'Thành viên')
+          const memberUsername = isLockedPartner ? '' : user?.username || ''
           return (
             <div key={id} className="flex items-center gap-3">
-              <ChatAvatar id={id} name={memberName} small />
+              <ChatAvatar
+                id={id}
+                name={memberName}
+                avatarUrl={
+                  !isLockedPartner && !isSelf && conversation.kind === 'direct'
+                    ? (conversation.avatarUrl ?? undefined)
+                    : undefined
+                }
+                empty={isLockedPartner}
+                small
+              />
               <div>
                 <p className="text-sm font-medium">{memberName}</p>
                 {memberUsername && <p className="text-xs text-muted-foreground">{memberUsername}</p>}

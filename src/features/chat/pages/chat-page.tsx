@@ -99,22 +99,37 @@ export function ChatPage() {
       const realConversations: Conversation[] = await Promise.all(
         list.map(async (s) => {
           const otherMember = s.members.find((m: ChatMember) => m.id !== user.id) || s.members[0]
+          const isDirect = s.type !== 'GROUP'
+          const partnerLocked = Boolean(isDirect && otherMember?.isLocked)
           let displayName = s.name
-          if (s.type === 'GROUP') {
+          let avatarUrl: string | null = null
+
+          if (!isDirect) {
             displayName = s.name || 'Nhóm trò chuyện'
+          } else if (partnerLocked) {
+            displayName = 'Người dùng Nearby'
+            avatarUrl = null
           } else if (otherMember && otherMember.id) {
-            try {
-              const profile = await chatApi.getUserProfile(otherMember.id)
-              if (profile?.fullName) displayName = profile.fullName
-            } catch {
-              displayName = otherMember.fullName !== 'Member' ? otherMember.fullName : 'Người dùng'
+            avatarUrl = otherMember.avatarUrl ?? null
+            if (otherMember.fullName && otherMember.fullName !== 'Member') {
+              displayName = otherMember.fullName
+            } else {
+              try {
+                const profile = await chatApi.getUserProfile(otherMember.id)
+                if (profile?.fullName) displayName = profile.fullName
+                if (profile?.avatarUrl) avatarUrl = profile.avatarUrl
+              } catch {
+                displayName = 'Người dùng'
+              }
             }
           }
 
           return {
             id: s.id,
-            kind: s.type === 'GROUP' ? 'group' : 'direct',
+            kind: isDirect ? 'direct' : 'group',
             name: displayName || 'Người dùng',
+            avatarUrl,
+            partnerLocked,
             memberIds: s.members.map((m: ChatMember) => m.id),
             unread: 0,
           }
@@ -317,22 +332,37 @@ export function ChatPage() {
 
       const otherMember =
         summary.members?.find((m: ChatMember) => m.id !== user?.id) || summary.members?.[0]
+      const isDirect = summary.type !== 'GROUP'
+      const partnerLocked = Boolean(isDirect && otherMember?.isLocked)
       let displayName = summary.name
-      if (summary.type === 'GROUP') {
+      let avatarUrl: string | null = null
+
+      if (!isDirect) {
         displayName = summary.name || 'Nhóm trò chuyện'
+      } else if (partnerLocked) {
+        displayName = 'Người dùng Nearby'
+        avatarUrl = null
       } else if (otherMember && otherMember.id) {
-        try {
-          const profile = await chatApi.getUserProfile(otherMember.id)
-          if (profile?.fullName) displayName = profile.fullName
-        } catch {
-          displayName = otherMember.fullName !== 'Member' ? otherMember.fullName : 'Người dùng'
+        avatarUrl = otherMember.avatarUrl ?? null
+        if (otherMember.fullName && otherMember.fullName !== 'Member') {
+          displayName = otherMember.fullName
+        } else {
+          try {
+            const profile = await chatApi.getUserProfile(otherMember.id)
+            if (profile?.fullName) displayName = profile.fullName
+            if (profile?.avatarUrl) avatarUrl = profile.avatarUrl
+          } catch {
+            displayName = 'Người dùng'
+          }
         }
       }
 
       const conv: Conversation = {
         id: summary.id,
-        kind: summary.type === 'GROUP' ? 'group' : 'direct',
+        kind: isDirect ? 'direct' : 'group',
         name: displayName || 'Người dùng',
+        avatarUrl,
+        partnerLocked,
         memberIds: summary.members?.map((m: ChatMember) => m.id) || [],
         unread: 0,
       }
@@ -406,7 +436,7 @@ export function ChatPage() {
     media?: MediaItem[],
     stagedBatch?: StagedMediaBatch<'IMAGE' | 'VIDEO' | 'AUDIO'>,
   ) {
-    if (!active || active.blocked) return
+    if (!active || active.blocked || active.partnerLocked) return
     const trimmed = text.trim()
     const hasStagedFiles = Boolean(stagedBatch && stagedBatch.items.length > 0)
     if (!trimmed && (!media || media.length === 0) && !hasStagedFiles) return
@@ -534,7 +564,7 @@ export function ChatPage() {
 
   const handleTyping = useCallback(
     (typing: boolean) => {
-      if (active && isUuid(active.id) && isAuthenticated) {
+      if (active && isUuid(active.id) && isAuthenticated && !active.partnerLocked) {
         socketTyping(active.id, typing)
       }
     },
@@ -704,6 +734,7 @@ export function ChatPage() {
             />
             <DetailsPanel
               conversation={active}
+              currentUserId={user?.id}
               asSheet={!isDesktop}
               open={detailsOpen}
               onOpenChange={setDetailsOpen}

@@ -79,6 +79,7 @@ export function ChatWindow({
   }, [messages.length, conversation.id, isOtherTyping])
 
   function handleInputChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    if (conversation.partnerLocked) return
     const val = e.target.value
     setText(val)
 
@@ -100,11 +101,14 @@ export function ChatWindow({
     }
   }
 
-  const canSend = (Boolean(text.trim()) || stagedFiles.length > 0) && !conversation.blocked
+  const canSend =
+    (Boolean(text.trim()) || stagedFiles.length > 0) &&
+    !conversation.blocked &&
+    !conversation.partnerLocked
 
   function send() {
     const value = text.trim()
-    if ((!value && stagedFiles.length === 0) || conversation.blocked) {
+    if ((!value && stagedFiles.length === 0) || conversation.blocked || conversation.partnerLocked) {
       return
     }
 
@@ -143,25 +147,33 @@ export function ChatWindow({
               ids={conversation.memberIds.filter((id) => id !== 'me' && id !== currentUserId)}
             />
           ) : (
-            <ChatAvatar id={otherId} name={conversation.name} online={other?.online} />
+            <ChatAvatar
+              id={otherId}
+              name={conversation.name}
+              avatarUrl={conversation.partnerLocked ? undefined : (conversation.avatarUrl ?? undefined)}
+              online={conversation.partnerLocked ? false : other?.online}
+              empty={Boolean(conversation.partnerLocked)}
+            />
           )}
           <div className="min-w-0 flex-1">
             <h2 className="flex items-center gap-2 truncate font-semibold">
               {conversation.name}
               {conversation.muted && <BellOff className="size-4 shrink-0 text-muted-foreground" />}
             </h2>
-            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-              {conversation.kind === 'group' ? (
-                `${conversation.memberIds.length} thành viên`
-              ) : other?.online ? (
-                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Đang hoạt động
-                </span>
-              ) : (
-                (other?.lastSeen ?? 'Trực tuyến gần đây')
-              )}
-            </p>
+            {!conversation.partnerLocked && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                {conversation.kind === 'group' ? (
+                  `${conversation.memberIds.length} thành viên`
+                ) : other?.online ? (
+                  <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                    <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Đang hoạt động
+                  </span>
+                ) : (
+                  (other?.lastSeen ?? 'Trực tuyến gần đây')
+                )}
+              </p>
+            )}
           </div>
           <Button
             variant="ghost"
@@ -205,10 +217,12 @@ export function ChatWindow({
               onReply={() => setReply(message)}
               currentUserId={currentUserId}
               partnerName={conversation.name}
+              partnerAvatarUrl={conversation.partnerLocked ? undefined : (conversation.avatarUrl ?? undefined)}
+              partnerLocked={conversation.partnerLocked}
             />
           ))}
 
-          {isOtherTyping && (
+          {isOtherTyping && !conversation.partnerLocked && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground py-1 animate-in fade-in duration-200">
               <ChatAvatar id={otherId} name={conversation.name} small />
               <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm bg-muted/80 px-3.5 py-2 text-xs">
@@ -296,71 +310,77 @@ export function ChatWindow({
         </div>
       )}
 
-      <div className="border-t border-border bg-card p-3">
-        <div className="mx-auto flex max-w-3xl items-end gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,video/*,audio/*"
-            multiple
-            aria-label="Chọn ảnh, video hoặc ghi âm"
-            className="hidden"
-            onChange={handleFileSelect}
-          />
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label="Đính kèm ảnh, video hoặc ghi âm"
-            className="text-muted-foreground"
-            disabled={conversation.blocked}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Paperclip className="size-5" />
-          </Button>
-          <Textarea
-            value={text}
-            onChange={handleInputChange}
-            onKeyDown={(e) => {
-              if (
-                e.key === 'Enter' &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                e.keyCode !== 229
-              ) {
-                e.preventDefault()
-                send()
-              }
-            }}
-            placeholder={
-              conversation.blocked
-                ? 'Cuộc trò chuyện đã bị chặn'
-                : stagedFiles.length > 0
-                  ? 'Thêm lời nhắn hoặc nhấn Gửi ngay...'
-                  : 'Nhập tin nhắn...'
-            }
-            disabled={conversation.blocked}
-            rows={1}
-            className="min-h-10 flex-1 rounded-xl text-sm resize-none"
-          />
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label="Thêm biểu tượng cảm xúc"
-            className="text-muted-foreground"
-          >
-            <Smile />
-          </Button>
-          <Button
-            size="icon-lg"
-            aria-label="Gửi tin nhắn"
-            onClick={send}
-            disabled={!canSend}
-            className="rounded-xl shadow-xs"
-          >
-            <Send />
-          </Button>
+      {conversation.partnerLocked ? (
+        <div className="border-t border-border bg-card px-4 py-4 text-center text-sm text-muted-foreground">
+          Giờ bạn không thể nhắn tin cho người này
         </div>
-      </div>
+      ) : (
+        <div className="border-t border-border bg-card p-3">
+          <div className="mx-auto flex max-w-3xl items-end gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,video/*,audio/*"
+              multiple
+              aria-label="Chọn ảnh, video hoặc ghi âm"
+              className="hidden"
+              onChange={handleFileSelect}
+            />
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label="Đính kèm ảnh, video hoặc ghi âm"
+              className="text-muted-foreground"
+              disabled={conversation.blocked}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Paperclip className="size-5" />
+            </Button>
+            <Textarea
+              value={text}
+              onChange={handleInputChange}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  e.keyCode !== 229
+                ) {
+                  e.preventDefault()
+                  send()
+                }
+              }}
+              placeholder={
+                conversation.blocked
+                  ? 'Cuộc trò chuyện đã bị chặn'
+                  : stagedFiles.length > 0
+                    ? 'Thêm lời nhắn hoặc nhấn Gửi ngay...'
+                    : 'Nhập tin nhắn...'
+              }
+              disabled={conversation.blocked}
+              rows={1}
+              className="min-h-10 flex-1 rounded-xl text-sm resize-none"
+            />
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label="Thêm biểu tượng cảm xúc"
+              className="text-muted-foreground"
+            >
+              <Smile />
+            </Button>
+            <Button
+              size="icon-lg"
+              aria-label="Gửi tin nhắn"
+              onClick={send}
+              disabled={!canSend}
+              className="rounded-xl shadow-xs"
+            >
+              <Send />
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

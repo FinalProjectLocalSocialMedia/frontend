@@ -191,7 +191,8 @@ export function ConversationList({
 
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3">
         {rows.map(({ conversation, last }) => {
-          const otherId = conversation.memberIds.find((id) => id !== 'me') ?? 'me'
+          const otherId =
+            conversation.memberIds.find((id) => id !== 'me' && id !== currentUserId) ?? 'me'
           return (
             <button
               key={conversation.id}
@@ -203,9 +204,16 @@ export function ConversationList({
               )}
             >
               {conversation.kind === 'group' ? (
-                <GroupAvatars ids={conversation.memberIds.filter((id) => id !== 'me')} />
+                <GroupAvatars
+                  ids={conversation.memberIds.filter((id) => id !== 'me' && id !== currentUserId)}
+                />
               ) : (
-                <ChatAvatar id={otherId} name={conversation.name} />
+                <ChatAvatar
+                  id={otherId}
+                  name={conversation.name}
+                  avatarUrl={conversation.partnerLocked ? undefined : (conversation.avatarUrl ?? undefined)}
+                  empty={Boolean(conversation.partnerLocked)}
+                />
               )}
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 truncate text-sm font-semibold">

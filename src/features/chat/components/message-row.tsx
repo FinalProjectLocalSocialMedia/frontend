@@ -23,6 +23,8 @@ export type MessageRowProps = {
   onReply: () => void
   currentUserId?: string
   partnerName?: string
+  partnerAvatarUrl?: string
+  partnerLocked?: boolean
 }
 
 function getQuotedSummary(msg: ChatMessage): string {
@@ -50,17 +52,31 @@ export function MessageRow({
   onReply,
   currentUserId,
   partnerName,
+  partnerAvatarUrl,
+  partnerLocked = false,
 }: MessageRowProps) {
   const mine = Boolean(
     message.senderId === 'me' || (currentUserId && message.senderId === currentUserId),
   )
-  const senderName = mine ? 'Tôi' : userById(message.senderId)?.name || partnerName || 'Người dùng'
+  const senderName = mine
+    ? 'Tôi'
+    : partnerLocked
+      ? 'Người dùng Nearby'
+      : userById(message.senderId)?.name || partnerName || 'Người dùng'
   const isSending = message.status === 'SENDING'
   const isFailed = message.status === 'FAILED'
 
   return (
     <div className={cn('group flex gap-2', mine && 'justify-end')}>
-      {!mine && <ChatAvatar id={message.senderId} name={senderName} small />}
+      {!mine && (
+        <ChatAvatar
+          id={message.senderId}
+          name={senderName}
+          avatarUrl={partnerLocked ? undefined : partnerAvatarUrl}
+          empty={partnerLocked}
+          small
+        />
+      )}
       <div className={cn('flex max-w-[78%] flex-col', mine && 'items-end')}>
         {!mine && (
           <span className="mb-1 px-1 text-[11px] font-medium text-muted-foreground">
@@ -224,7 +240,7 @@ export function MessageRow({
               <Copy />
             </Button>
           )}
-          {!isSending && (
+          {!isSending && !partnerLocked && (
             <Button variant="ghost" size="xs" onClick={onReply}>
               Trả lời
             </Button>
