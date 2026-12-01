@@ -20,6 +20,8 @@ type PostSearchResultsProps = {
   hasFilter?: boolean
   /** Tuỳ biến thông điệp rỗng khi không có bài viết */
   emptyMessage?: string
+  /** Tuỳ biến mô tả phụ khi không có bài viết */
+  emptyDescription?: string
 }
 
 export function PostSearchResults({
@@ -36,6 +38,7 @@ export function PostSearchResults({
   onFetchNextPage,
   hasFilter = false,
   emptyMessage,
+  emptyDescription,
 }: PostSearchResultsProps) {
   // Nếu không có từ khoá và cũng không có bộ lọc ngữ cảnh địa điểm/chủ đề nào
   if (!query.trim() && !hasFilter) {
@@ -71,9 +74,10 @@ export function PostSearchResults({
         <Search aria-hidden="true" className="mx-auto size-5 text-muted-foreground" />
         <p className="mt-3 text-sm font-medium">{emptyMessage || 'Không tìm thấy bài viết'}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {emptyMessage
-            ? 'Chưa có bài viết ở địa điểm/chủ đề này.'
-            : 'Hãy thử tìm kiếm bằng từ khóa khác.'}
+          {emptyDescription ??
+            (emptyMessage
+              ? 'Chưa có bài viết ở địa điểm/chủ đề này.'
+              : 'Hãy thử tìm kiếm bằng từ khóa khác.')}
         </p>
       </div>
     )

@@ -12,15 +12,55 @@ import { cn } from '@/lib/utils'
 
 const MAX_SUGGESTIONS = 6
 
-export function PostSearchForm() {
+export interface PostSearchFormProps {
+  /** Giữ nguyên ngữ cảnh lọc hiện tại (locationId, topic) thay vì chuyển sang tìm kiếm toàn cục */
+  preserveContext?: boolean
+  /** Tắt dropdown gợi ý người dùng khi đang tìm trong phạm vi địa điểm/chủ đề */
+  disableUserSuggestions?: boolean
+  /** Tuỳ biến placeholder cho ô tìm kiếm */
+  placeholder?: string
+  /** Cho phép submit khi ô tìm kiếm rỗng (để reset `q` nhưng giữ filter ngữ cảnh) */
+  allowEmptySubmit?: boolean
+}
+
+export function PostSearchForm({
+  preserveContext = false,
+  disableUserSuggestions = false,
+  placeholder = 'Tìm kiếm bài viết, người dùng...',
+  allowEmptySubmit = false,
+}: PostSearchFormProps = {}) {
   const location = useLocation()
   const currentQuery = new URLSearchParams(location.search).get('q') ?? ''
 
   // Key theo URL query để đồng bộ lại input khi điều hướng mà không cần useEffect (React Compiler)
-  return <PostSearchFormInner key={currentQuery} initialQuery={currentQuery} />
+  return (
+    <PostSearchFormInner
+      key={currentQuery}
+      initialQuery={currentQuery}
+      preserveContext={preserveContext}
+      disableUserSuggestions={disableUserSuggestions}
+      placeholder={placeholder}
+      allowEmptySubmit={allowEmptySubmit}
+    />
+  )
 }
 
-function PostSearchFormInner({ initialQuery }: { initialQuery: string }) {
+interface PostSearchFormInnerProps {
+  initialQuery: string
+  preserveContext: boolean
+  disableUserSuggestions: boolean
+  placeholder: string
+  allowEmptySubmit: boolean
+}
+
+function PostSearchFormInner({
+  initialQuery,
+  preserveContext,
+  disableUserSuggestions,
+  placeholder,
+  allowEmptySubmit,
+}: PostSearchFormInnerProps) {
+  const location = useLocation()
   const navigate = useNavigate()
   const [query, setQuery] = useState(initialQuery)
   const [isOpen, setIsOpen] = useState(false)
@@ -28,17 +68,30 @@ function PostSearchFormInner({ initialQuery }: { initialQuery: string }) {
 
   const trimmedQuery = query.trim()
   const debouncedQuery = useDebouncedValue(trimmedQuery, 300)
-  const suggestQuery = useUserSuggestQuery(debouncedQuery)
-  const users = (suggestQuery.data ?? []).slice(0, MAX_SUGGESTIONS)
+  const suggestQuery = useUserSuggestQuery(disableUserSuggestions ? '' : debouncedQuery)
+  const users = disableUserSuggestions ? [] : (suggestQuery.data ?? []).slice(0, MAX_SUGGESTIONS)
 
-  const totalOptions = trimmedQuery ? 1 + users.length : 0
+  const showDropdown = !disableUserSuggestions && isOpen && trimmedQuery.length > 0
+  const totalOptions = !disableUserSuggestions && trimmedQuery ? 1 + users.length : 0
   const safeActiveIndex =
     totalOptions > 0 ? Math.min(activeIndex, totalOptions - 1) : 0
 
   const navigateToPostSearch = (term: string) => {
     const clean = term.trim()
-    if (!clean) return
+    if (!clean && !allowEmptySubmit) return
     setIsOpen(false)
+    if (preserveContext) {
+      const nextParams = new URLSearchParams(location.search)
+      if (clean) {
+        nextParams.set('q', clean)
+      } else {
+        nextParams.delete('q')
+      }
+      nextParams.delete('tab')
+      const searchStr = nextParams.toString()
+      navigate(searchStr ? `/search?${searchStr}` : '/search')
+      return
+    }
     navigate(`/search?q=${encodeURIComponent(clean)}&tab=posts`)
   }
 
@@ -49,7 +102,7 @@ function PostSearchFormInner({ initialQuery }: { initialQuery: string }) {
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
-      if (isOpen) {
+      if (showDropdown) {
         event.preventDefault()
         setIsOpen(false)
         setActiveIndex(0)
@@ -57,7 +110,7 @@ function PostSearchFormInner({ initialQuery }: { initialQuery: string }) {
       return
     }
 
-    if (!trimmedQuery) return
+    if (disableUserSuggestions || !trimmedQuery) return
 
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -89,8 +142,9 @@ function PostSearchFormInner({ initialQuery }: { initialQuery: string }) {
 
   return (
     <Popover
-      open={isOpen && trimmedQuery.length > 0}
+      open={showDropdown}
       onOpenChange={(nextOpen) => {
+        if (disableUserSuggestions) return
         setIsOpen(nextOpen)
         if (!nextOpen) {
           setActiveIndex(0)
@@ -110,14 +164,18 @@ function PostSearchFormInner({ initialQuery }: { initialQuery: string }) {
           <Input
             type="search"
             role="combobox"
-            aria-expanded={isOpen && trimmedQuery.length > 0}
-            aria-controls="home-search-suggestions"
-            aria-autocomplete="list"
-            aria-label="Tìm kiếm bài viết và người dùng"
-            placeholder="Tìm kiếm bài viết, người dùng..."
+            aria-expanded={showDropdown}
+            aria-controls={disableUserSuggestions ? undefined : 'home-search-suggestions'}
+            aria-autocomplete={disableUserSuggestions ? 'none' : 'list'}
+            aria-label={
+              disableUserSuggestions
+                ? 'Tìm kiếm bài viết trong bộ lọc hiện tại'
+                : 'Tìm kiếm bài viết và người dùng'
+            }
+            placeholder={placeholder}
             value={query}
             onFocus={() => {
-              if (trimmedQuery.length > 0) {
+              if (!disableUserSuggestions && trimmedQuery.length > 0) {
                 setIsOpen(true)
               }
             }}
@@ -125,7 +183,9 @@ function PostSearchFormInner({ initialQuery }: { initialQuery: string }) {
               const nextValue = event.target.value
               setQuery(nextValue)
               setActiveIndex(0)
-              setIsOpen(nextValue.trim().length > 0)
+              if (!disableUserSuggestions) {
+                setIsOpen(nextValue.trim().length > 0)
+              }
             }}
             onKeyDown={handleKeyDown}
             className="h-7 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
@@ -140,6 +200,9 @@ function PostSearchFormInner({ initialQuery }: { initialQuery: string }) {
                 setQuery('')
                 setActiveIndex(0)
                 setIsOpen(false)
+                if (preserveContext && initialQuery.trim()) {
+                  navigateToPostSearch('')
+                }
               }}
               className="shrink-0 text-muted-foreground hover:text-foreground"
             >
