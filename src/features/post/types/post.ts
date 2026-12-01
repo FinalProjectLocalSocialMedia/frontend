@@ -14,6 +14,7 @@ export interface Post {
   createdAt: string
   updatedAt: string
   sharedPost: Post | null
+  sharedPostUnavailable?: boolean
   likeCount: number
   commentCount: number
   shareCount: number
@@ -30,6 +31,7 @@ export type PostSearchItem = {
   }
   content: string
   sharedPostId?: string | null
+  sharedPostUnavailable?: boolean
   media?: PostMedia[] | null
   location?: {
     id?: string

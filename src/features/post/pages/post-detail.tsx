@@ -58,7 +58,7 @@ export default function PostDetail() {
           <ArrowLeft data-icon="inline-start" /> {backLabel}
         </Button>
         <div className="max-w-2xl rounded-2xl border border-border bg-card px-6 py-12 text-center">
-          <h1 className="text-lg font-semibold">Không tìm thấy bài viết</h1>
+          <h1 className="text-lg font-semibold">Nội dung không khả dụng</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Bài viết này có thể đã bị xóa hoặc không còn khả dụng.
           </p>
