@@ -122,7 +122,9 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
   const isActualOwn = isOwnProfile && (!userId || userId === authUser?.id || userId === 'me')
   const targetUserId = isActualOwn ? authUser?.id : userId
 
-  const seedAuthor = !isActualOwn && userId ? SEED_AUTHORS.find((a) => a.id === userId) : undefined
+  const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
+  const seedAuthor =
+    isTestEnv && !isActualOwn && userId ? SEED_AUTHORS.find((a) => a.id === userId) : undefined
 
   const [tab, setTab] = useState('Posts')
   const [editOpen, setEditOpen] = useState(false)
@@ -134,7 +136,15 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
   const activeTab = isActualOwn ? tab : 'Posts'
 
   const publicProfileQuery = usePublicProfile(targetUserId)
-  const postsQuery = useUserPosts(targetUserId, Boolean(targetUserId))
+  const publicProfile = publicProfileQuery.data
+  const isBlocking = Boolean(publicProfile?.isBlocking)
+  const isBlocked = Boolean(publicProfile?.isBlocked)
+  const hasBlockRelation = !isActualOwn && (isBlocking || isBlocked)
+  const canLoadPosts =
+    Boolean(targetUserId) &&
+    (isActualOwn || (publicProfileQuery.isSuccess && !hasBlockRelation) || Boolean(seedAuthor))
+
+  const postsQuery = useUserPosts(targetUserId, canLoadPosts)
   const likedQuery = useLikedPosts(isActualOwn && activeTab === 'Liked')
   const savedQuery = useSavedPosts(isActualOwn && activeTab === 'Saved')
 
@@ -142,7 +152,6 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
   const blockMutation = useBlockUserMutation(targetUserId)
   const unblockMutation = useUnblockUserMutation(targetUserId)
 
-  const publicProfile = publicProfileQuery.data
   const authDisplayName = authUser ? getDisplayName(authUser) : ''
   const authAvatarUrl = authUser && 'avatarUrl' in authUser ? authUser.avatarUrl : undefined
   const authBio = authUser && 'bio' in authUser ? authUser.bio : undefined
@@ -163,7 +172,9 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
 
   const displayBio = isActualOwn
     ? publicProfile?.bio ?? authBio ?? (authUser ? 'Chưa có tiểu sử giới thiệu.' : profile.bio)
-    : publicProfile?.bio ?? (seedAuthor ? 'Thành viên cộng đồng Nearby.' : '')
+    : hasBlockRelation
+      ? ''
+      : publicProfile?.bio ?? (seedAuthor ? 'Thành viên cộng đồng Nearby.' : '')
 
   const displayLocation = isActualOwn ? profile.location : ''
   const followersCount = publicProfile?.followerCount ?? (isActualOwn && !authUser ? profile.followers : 0)
@@ -173,8 +184,6 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
   const postsCount = Math.max(postsItemsCount, publicProfile?.postCount ?? 0)
 
   const isFollowingAccepted = Boolean(publicProfile?.isFollowing)
-  const isBlocking = Boolean(publicProfile?.isBlocking)
-  const isBlocked = Boolean(publicProfile?.isBlocked)
   const isFollowPending = pendingFollowOverride ?? false
   const hasFollowRelation = isFollowingAccepted || isFollowPending
 
@@ -245,12 +254,33 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
 
   const showOtherProfileLoading = !isActualOwn && Boolean(targetUserId) && publicProfileQuery.isPending && !seedAuthor
   const showOtherProfileError = !isActualOwn && Boolean(targetUserId) && publicProfileQuery.isError && !seedAuthor
+  const isUnavailableError =
+    showOtherProfileError &&
+    isAxiosError(publicProfileQuery.error) &&
+    (publicProfileQuery.error.response?.status === 404 ||
+      publicProfileQuery.error.response?.status === 403)
 
   if (showOtherProfileLoading) {
     return (
       <div role="status" className="mx-auto flex max-w-3xl justify-center px-5 py-16">
         <Spinner />
         <span className="sr-only">Đang tải hồ sơ người dùng</span>
+      </div>
+    )
+  }
+
+  if (isUnavailableError) {
+    return (
+      <div className="mx-auto max-w-3xl px-5 py-16">
+        <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center">
+          <h1 className="text-lg font-semibold">Nội dung không khả dụng</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Trang cá nhân này hiện không khả dụng.
+          </p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => navigate(-1)}>
+            Quay lại
+          </Button>
+        </div>
       </div>
     )
   }
@@ -309,17 +339,19 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
                 <p className="mt-2 text-xs font-medium text-primary">{displayLocation}</p>
               ) : null}
 
-              <div className="mt-4 flex flex-wrap gap-5 text-sm">
-                <span>
-                  <strong>{followersCount}</strong> người theo dõi
-                </span>
-                <span>
-                  <strong>{followingCount}</strong> đang theo dõi
-                </span>
-                <span>
-                  <strong>{postsCount}</strong> bài viết
-                </span>
-              </div>
+              {!hasBlockRelation ? (
+                <div className="mt-4 flex flex-wrap gap-5 text-sm">
+                  <span>
+                    <strong>{followersCount}</strong> người theo dõi
+                  </span>
+                  <span>
+                    <strong>{followingCount}</strong> đang theo dõi
+                  </span>
+                  <span>
+                    <strong>{postsCount}</strong> bài viết
+                  </span>
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -414,89 +446,105 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
             )}
           </div>
 
-          <TabsList variant="line" className="mt-6 w-full border-t border-border pt-3">
-            {tabs.map((item) => (
-              <TabsTrigger key={item} value={item}>
-                {item === 'Posts' ? 'Bài viết' : item === 'Liked' ? 'Đã thích' : 'Đã lưu'}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          {!hasBlockRelation ? (
+            <TabsList variant="line" className="mt-6 w-full border-t border-border pt-3">
+              {tabs.map((item) => (
+                <TabsTrigger key={item} value={item}>
+                  {item === 'Posts' ? 'Bài viết' : item === 'Liked' ? 'Đã thích' : 'Đã lưu'}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          ) : null}
         </div>
       </section>
 
       <section className="mx-auto w-full max-w-3xl px-5 py-6 sm:px-10">
-        {tabs.map((item) => {
-          const query = item === 'Liked' ? likedQuery : item === 'Saved' ? savedQuery : postsQuery
-          const list = query.data?.pages.flatMap((page) => page.items) ?? []
-          return (
-            <TabsContent key={item} value={item}>
-              <div className="space-y-4">
-                {query.isPending ? (
-                  <div
-                    role="status"
-                    className="flex justify-center rounded-2xl border border-border bg-card px-6 py-16"
-                  >
-                    <Spinner />
-                    <span className="sr-only">Đang tải bài viết</span>
-                  </div>
-                ) : query.isError && !query.data ? (
-                  <div
-                    role="alert"
-                    className="rounded-2xl border border-border bg-card px-6 py-16 text-center"
-                  >
-                    <p className="text-sm text-destructive">{query.error.message}</p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-3"
-                      onClick={() => void query.refetch()}
+        {hasBlockRelation ? (
+          <div className="rounded-2xl border border-border bg-card px-6 py-16 text-center">
+            <Users className="mx-auto text-muted-foreground" />
+            <h2 className="mt-4 font-semibold">
+              {isBlocking ? 'Bạn đã chặn người dùng này' : 'Nội dung không khả dụng'}
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {isBlocking
+                ? 'Bỏ chặn để xem bài viết và thông tin trang cá nhân.'
+                : 'Bạn không thể xem bài viết hoặc thông tin của người dùng này.'}
+            </p>
+          </div>
+        ) : (
+          tabs.map((item) => {
+            const query = item === 'Liked' ? likedQuery : item === 'Saved' ? savedQuery : postsQuery
+            const list = query.data?.pages.flatMap((page) => page.items) ?? []
+            return (
+              <TabsContent key={item} value={item}>
+                <div className="space-y-4">
+                  {query.isPending ? (
+                    <div
+                      role="status"
+                      className="flex justify-center rounded-2xl border border-border bg-card px-6 py-16"
                     >
-                      Thử lại
-                    </Button>
-                  </div>
-                ) : list.length ? (
-                  list.map((post) => <PostCard key={post.id} post={post} />)
-                ) : (
-                  <div className="rounded-2xl border border-border bg-card px-6 py-16 text-center">
-                    <Users className="mx-auto text-primary" />
-                    <h2 className="mt-4 font-semibold">{emptyStates[item].title}</h2>
-                    <p className="mt-2 text-sm text-muted-foreground">{emptyStates[item].hint}</p>
-                  </div>
-                )}
-
-                {query.isFetchNextPageError && (
-                  <p
-                    role="alert"
-                    className="rounded-2xl border border-destructive/30 bg-card px-6 py-3 text-center text-sm text-destructive"
-                  >
-                    Không thể tải thêm bài viết. Vui lòng thử lại.
-                  </p>
-                )}
-
-                {query.hasNextPage && (
-                  <div className="text-center">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void query.fetchNextPage()}
-                      disabled={query.isFetchingNextPage}
+                      <Spinner />
+                      <span className="sr-only">Đang tải bài viết</span>
+                    </div>
+                  ) : query.isError && !query.data ? (
+                    <div
+                      role="alert"
+                      className="rounded-2xl border border-border bg-card px-6 py-16 text-center"
                     >
-                      {query.isFetchingNextPage ? (
-                        <>
-                          <Spinner /> Đang tải thêm...
-                        </>
-                      ) : query.isFetchNextPageError ? (
-                        'Thử tải lại'
-                      ) : (
-                        'Xem thêm'
-                      )}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-          )
-        })}
+                      <p className="text-sm text-destructive">{query.error.message}</p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3"
+                        onClick={() => void query.refetch()}
+                      >
+                        Thử lại
+                      </Button>
+                    </div>
+                  ) : list.length ? (
+                    list.map((post) => <PostCard key={post.id} post={post} />)
+                  ) : (
+                    <div className="rounded-2xl border border-border bg-card px-6 py-16 text-center">
+                      <Users className="mx-auto text-primary" />
+                      <h2 className="mt-4 font-semibold">{emptyStates[item].title}</h2>
+                      <p className="mt-2 text-sm text-muted-foreground">{emptyStates[item].hint}</p>
+                    </div>
+                  )}
+
+                  {query.isFetchNextPageError && (
+                    <p
+                      role="alert"
+                      className="rounded-2xl border border-destructive/30 bg-card px-6 py-3 text-center text-sm text-destructive"
+                    >
+                      Không thể tải thêm bài viết. Vui lòng thử lại.
+                    </p>
+                  )}
+
+                  {query.hasNextPage && (
+                    <div className="text-center">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void query.fetchNextPage()}
+                        disabled={query.isFetchingNextPage}
+                      >
+                        {query.isFetchingNextPage ? (
+                          <>
+                            <Spinner /> Đang tải thêm...
+                          </>
+                        ) : query.isFetchNextPageError ? (
+                          'Thử tải lại'
+                        ) : (
+                          'Xem thêm'
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+            )
+          })
+        )}
       </section>
 
       {isActualOwn && editOpen && (

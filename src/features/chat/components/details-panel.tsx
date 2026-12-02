@@ -16,12 +16,12 @@ import { ChatAvatar } from './chat-avatar'
 
 type Props = {
   conversation: Conversation
+  currentUserId?: string
   asSheet: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   onMute: () => void
   onBlock: () => void
-  onReport: () => void
   onDelete: () => void
 }
 
@@ -50,11 +50,14 @@ function Action({
 
 function DetailsBody({
   conversation,
+  currentUserId,
   onMute,
   onBlock,
-  onReport,
   onDelete,
 }: Omit<Props, 'asSheet' | 'open' | 'onOpenChange'>) {
+  const memberById = new Map((conversation.members ?? []).map((m) => [m.id, m]))
+  const isGroup = conversation.kind === 'group'
+
   return (
     <>
       <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -64,11 +67,34 @@ function DetailsBody({
         {conversation.memberIds.map((id) => {
           const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
           const user = isTestEnv ? userById(id) : null
-          const memberName = user?.name || (id === 'me' ? 'Bạn' : conversation.name || 'Thành viên')
-          const memberUsername = user?.username || ''
+          const member = memberById.get(id)
+          const isSelf = id === 'me' || (Boolean(currentUserId) && id === currentUserId)
+          const isLockedPartner = Boolean((conversation.partnerLocked && !isSelf) || member?.isLocked)
+          const resolvedMemberName =
+            member?.fullName && member.fullName !== 'Member' ? member.fullName : undefined
+          const memberName = isLockedPartner
+            ? 'Người dùng Nearby'
+            : isSelf
+              ? resolvedMemberName || user?.name || 'Bạn'
+              : resolvedMemberName ||
+                user?.name ||
+                (!isGroup ? conversation.name : undefined) ||
+                'Thành viên'
+          const memberUsername = isLockedPartner ? '' : user?.username || ''
+          const memberAvatarUrl = isLockedPartner
+            ? undefined
+            : (member?.avatarUrl ??
+              (!isSelf && !isGroup ? (conversation.avatarUrl ?? undefined) : undefined))
+
           return (
             <div key={id} className="flex items-center gap-3">
-              <ChatAvatar id={id} name={memberName} small />
+              <ChatAvatar
+                id={id}
+                name={memberName}
+                avatarUrl={memberAvatarUrl}
+                empty={isLockedPartner}
+                small
+              />
               <div>
                 <p className="text-sm font-medium">{memberName}</p>
                 {memberUsername && <p className="text-xs text-muted-foreground">{memberUsername}</p>}
@@ -86,9 +112,6 @@ function DetailsBody({
         </Action>
         <Action onClick={onBlock} icon={<Ban />}>
           {conversation.blocked ? 'Bỏ chặn cuộc trò chuyện' : 'Chặn cuộc trò chuyện'}
-        </Action>
-        <Action onClick={onReport} icon={<Flag />}>
-          Báo cáo cuộc trò chuyện
         </Action>
         <Action onClick={onDelete} icon={<Trash2 />} destructive>
           Xóa cuộc trò chuyện

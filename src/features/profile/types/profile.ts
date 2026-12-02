@@ -3,9 +3,9 @@ export interface PublicUserProfile {
   fullName: string
   avatarUrl?: string | null
   bio?: string | null
-  postCount: number
-  followerCount: number
-  followingCount: number
+  postCount?: number | null
+  followerCount?: number | null
+  followingCount?: number | null
   isFollowing: boolean
   isBlocking?: boolean
   isBlocked?: boolean

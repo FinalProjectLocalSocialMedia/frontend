@@ -34,6 +34,7 @@ export function PostCard({ post }: PostCardProps) {
   const savePostMutation = useToggleSavePost(post)
   const deletePostMutation = useDeletePost()
   const sharedPostId = post.sharedPostId ?? null
+  const isSharedUnavailable = Boolean(post.sharedPostUnavailable)
   const sharedPostQuery = useQuery({
     queryKey: postKeys.detail(sharedPostId ?? ''),
     queryFn: () => {
@@ -43,13 +44,15 @@ export function PostCard({ post }: PostCardProps) {
 
       return getPostById(sharedPostId)
     },
-    enabled: sharedPostId !== null,
+    enabled: sharedPostId !== null && !isSharedUnavailable,
+    retry: false,
     staleTime: 30_000,
   })
   const sharedPost = sharedPostQuery.data
     ? {
         ...sharedPostQuery.data,
         sharedPostId: sharedPostQuery.data.sharedPost?.id ?? null,
+        sharedPostUnavailable: sharedPostQuery.data.sharedPostUnavailable,
       }
     : null
 
@@ -90,17 +93,21 @@ export function PostCard({ post }: PostCardProps) {
 
       {sharedPostId !== null && (
         <div className="mt-4" onClick={(event) => event.stopPropagation()}>
-          {sharedPostQuery.isPending && (
+          {isSharedUnavailable ? (
+            <div className="rounded-xl border border-border bg-muted/40 px-4 py-5 text-sm text-muted-foreground">
+              Nội dung không khả dụng
+            </div>
+          ) : sharedPostQuery.isPending ? (
             <p role="status" className="text-sm text-muted-foreground">
               Đang tải bài viết được chia sẻ...
             </p>
-          )}
-          {sharedPostQuery.isError && (
-            <p role="alert" className="text-sm text-destructive">
-              Không thể tải bài viết được chia sẻ.
-            </p>
-          )}
-          {sharedPost && <PostCard post={sharedPost} />}
+          ) : sharedPostQuery.isError ? (
+            <div className="rounded-xl border border-border bg-muted/40 px-4 py-5 text-sm text-muted-foreground">
+              Nội dung không khả dụng
+            </div>
+          ) : sharedPost ? (
+            <PostCard post={sharedPost} />
+          ) : null}
         </div>
       )}
 

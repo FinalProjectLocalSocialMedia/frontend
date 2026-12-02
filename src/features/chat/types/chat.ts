@@ -30,7 +30,10 @@ export type Conversation = {
   id: string
   kind: 'direct' | 'group'
   name: string
+  avatarUrl?: string | null
+  partnerLocked?: boolean
   memberIds: string[]
+  members?: ChatMember[]
   muted?: boolean
   blocked?: boolean
   unread?: number
@@ -56,6 +59,7 @@ export interface ChatMember {
   avatarUrl?: string
   bio?: string
   online?: boolean
+  isLocked?: boolean
 }
 
 export interface MessageDto {

@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, X } from 'lucide-react'
+import { ArrowLeft, Hash, MapPin, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useSearchPostsQuery, useSearchUsersQuery } from '@/features/post/api/search-queries'
@@ -43,16 +43,33 @@ export default function PostSearch() {
     radiusKm,
   })
 
-  // Chỉ kích hoạt query người dùng sau khi query bài viết đã chạy xong (isFetched)
-  const usersSearch = useSearchUsersQuery(query, postsSearch.isFetched)
+  // Chỉ kích hoạt query người dùng khi tìm kiếm toàn cục (không có bộ lọc địa điểm/chủ đề)
+  // và sau khi query bài viết đã chạy xong (isFetched)
+  const usersSearch = useSearchUsersQuery(query, !hasContextFilter && postsSearch.isFetched)
 
   const handleBackToMap = () => {
     navigate(-1)
   }
 
-  const handleClearFilters = () => {
-    setSearchParams({})
+  const removeFilterParams = (keys: string[]) => {
+    const nextParams = new URLSearchParams(searchParams)
+    for (const key of keys) {
+      nextParams.delete(key)
+    }
+    const stillHasFilter = Boolean(nextParams.get('locationId') || nextParams.get('topic'))
+    if (!stillHasFilter) {
+      if (query.trim()) {
+        nextParams.set('tab', 'posts')
+      } else {
+        nextParams.delete('tab')
+      }
+    }
+    setSearchParams(nextParams)
   }
+
+  const handleClearFilters = () => removeFilterParams(['locationId', 'locationName', 'topic'])
+  const handleRemoveLocation = () => removeFilterParams(['locationId', 'locationName'])
+  const handleRemoveTopic = () => removeFilterParams(['topic'])
 
   const handleTabChange = (nextTab: string) => {
     const normalized: SearchTab = nextTab === 'users' ? 'users' : 'posts'
@@ -61,7 +78,7 @@ export default function PostSearch() {
     setSearchParams(nextParams)
   }
 
-  const activeInfinite = activeTab === 'users' ? usersSearch : postsSearch
+  const activeInfinite = !hasContextFilter && activeTab === 'users' ? usersSearch : postsSearch
   const sentinelRef = useInfiniteScroll({
     enabled: !!activeInfinite.hasNextPage && !activeInfinite.isFetchingNextPage,
     onLoadMore: () => void activeInfinite.fetchNextPage(),
@@ -108,6 +125,44 @@ export default function PostSearch() {
   const isWaitingUsersAfterPosts =
     Boolean(query.trim()) && !postsSearch.isFetched && usersSearch.isPending
 
+  const contextPlaceholder =
+    locationId && topic
+      ? `Tìm bài viết #${topic} tại ${displayLocation}...`
+      : locationId
+        ? `Tìm bài viết tại ${displayLocation}...`
+        : topic
+          ? `Tìm bài viết trong #${topic}...`
+          : undefined
+
+  const renderPostResults = () => (
+    <PostSearchResults
+      query={query}
+      posts={posts}
+      isPending={postsSearch.isPending}
+      isError={postsSearch.isError}
+      errorMessage={postsSearch.error?.message}
+      hasData={!!postsSearch.data}
+      hasNextPage={!!postsSearch.hasNextPage}
+      isFetchingNextPage={postsSearch.isFetchingNextPage}
+      isFetchNextPageError={postsSearch.isFetchNextPageError}
+      onRetry={() => void postsSearch.refetch()}
+      onFetchNextPage={() => void postsSearch.fetchNextPage()}
+      hasFilter={hasContextFilter}
+      emptyMessage={
+        hasContextFilter
+          ? query.trim()
+            ? 'Không tìm thấy bài viết phù hợp tại đây'
+            : 'Chưa có bài viết ở địa điểm/chủ đề này'
+          : undefined
+      }
+      emptyDescription={
+        hasContextFilter && query.trim()
+          ? 'Hãy thử từ khóa khác hoặc bấm Bỏ lọc để tìm trên toàn bộ bài viết.'
+          : undefined
+      }
+    />
+  )
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:py-8">
       <header className="mb-6">
@@ -137,8 +192,44 @@ export default function PostSearch() {
 
             <div className="mt-1">{renderContextHeading()}</div>
 
-            <div className="mt-2">
-              <PostSearchForm />
+            <div className="flex flex-wrap items-center gap-2">
+              {locationId && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground">
+                  <MapPin aria-hidden="true" className="size-3.5 text-primary" />
+                  <span>{displayLocation}</span>
+                  <button
+                    type="button"
+                    onClick={handleRemoveLocation}
+                    aria-label="Bỏ lọc địa điểm"
+                    className="ml-0.5 cursor-pointer rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              )}
+              {topic && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground">
+                  <Hash aria-hidden="true" className="size-3.5 text-primary" />
+                  <span>{topic}</span>
+                  <button
+                    type="button"
+                    onClick={handleRemoveTopic}
+                    aria-label="Bỏ lọc chủ đề"
+                    className="ml-0.5 cursor-pointer rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              )}
+            </div>
+
+            <div className="mt-1">
+              <PostSearchForm
+                preserveContext
+                disableUserSuggestions
+                allowEmptySubmit
+                placeholder={contextPlaceholder}
+              />
             </div>
           </div>
         ) : (
@@ -154,48 +245,34 @@ export default function PostSearch() {
         )}
       </header>
 
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="flex-col">
-        <TabsList variant="line" className="mb-5 w-full border-t border-border pt-3">
-          <TabsTrigger value="posts">Bài viết</TabsTrigger>
-          <TabsTrigger value="users">Người dùng</TabsTrigger>
-        </TabsList>
+      {hasContextFilter ? (
+        <div className="border-t border-border pt-5">{renderPostResults()}</div>
+      ) : (
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="flex-col">
+          <TabsList variant="line" className="mb-5 w-full border-t border-border pt-3">
+            <TabsTrigger value="posts">Bài viết</TabsTrigger>
+            <TabsTrigger value="users">Người dùng</TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="posts">
-          <PostSearchResults
-            query={query}
-            posts={posts}
-            isPending={postsSearch.isPending}
-            isError={postsSearch.isError}
-            errorMessage={postsSearch.error?.message}
-            hasData={!!postsSearch.data}
-            hasNextPage={!!postsSearch.hasNextPage}
-            isFetchingNextPage={postsSearch.isFetchingNextPage}
-            isFetchNextPageError={postsSearch.isFetchNextPageError}
-            onRetry={() => void postsSearch.refetch()}
-            onFetchNextPage={() => void postsSearch.fetchNextPage()}
-            hasFilter={hasContextFilter}
-            emptyMessage={
-              hasContextFilter ? 'Chưa có bài viết ở địa điểm/chủ đề này' : undefined
-            }
-          />
-        </TabsContent>
+          <TabsContent value="posts">{renderPostResults()}</TabsContent>
 
-        <TabsContent value="users">
-          <UserSearchResults
-            query={query}
-            users={users}
-            isPending={isWaitingUsersAfterPosts || (Boolean(query.trim()) && usersSearch.isPending)}
-            isError={usersSearch.isError}
-            errorMessage={usersSearch.error?.message}
-            hasData={!!usersSearch.data}
-            hasNextPage={!!usersSearch.hasNextPage}
-            isFetchingNextPage={usersSearch.isFetchingNextPage}
-            isFetchNextPageError={usersSearch.isFetchNextPageError}
-            onRetry={() => void usersSearch.refetch()}
-            onFetchNextPage={() => void usersSearch.fetchNextPage()}
-          />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="users">
+            <UserSearchResults
+              query={query}
+              users={users}
+              isPending={isWaitingUsersAfterPosts || (Boolean(query.trim()) && usersSearch.isPending)}
+              isError={usersSearch.isError}
+              errorMessage={usersSearch.error?.message}
+              hasData={!!usersSearch.data}
+              hasNextPage={!!usersSearch.hasNextPage}
+              isFetchingNextPage={usersSearch.isFetchingNextPage}
+              isFetchNextPageError={usersSearch.isFetchNextPageError}
+              onRetry={() => void usersSearch.refetch()}
+              onFetchNextPage={() => void usersSearch.fetchNextPage()}
+            />
+          </TabsContent>
+        </Tabs>
+      )}
 
       <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" />
     </div>

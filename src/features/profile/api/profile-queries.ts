@@ -91,6 +91,7 @@ export function useBlockUserMutation(targetUserId: string | undefined) {
     },
     onSuccess: () => {
       if (targetUserId) {
+        queryClient.removeQueries({ queryKey: postKeys.profile(targetUserId) })
         void queryClient.invalidateQueries({ queryKey: profileKeys.detail(targetUserId) })
       }
       void queryClient.invalidateQueries({ queryKey: postKeys.all })
@@ -108,6 +109,7 @@ export function useUnblockUserMutation(targetUserId: string | undefined) {
     },
     onSuccess: () => {
       if (targetUserId) {
+        queryClient.removeQueries({ queryKey: postKeys.profile(targetUserId) })
         void queryClient.invalidateQueries({ queryKey: profileKeys.detail(targetUserId) })
       }
       void queryClient.invalidateQueries({ queryKey: postKeys.all })

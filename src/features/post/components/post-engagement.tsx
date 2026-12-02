@@ -42,19 +42,6 @@ export function PostEngagement({
     }
   }
 
-  async function share() {
-    onShare?.()
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ text: post.content })
-      } catch {
-        // Người dùng có thể đóng hộp thoại share.
-      }
-    } else {
-      await copyText(post.content)
-    }
-  }
-
   return (
     <div className="mt-4 flex items-center gap-1 border-t border-border pt-3 text-muted-foreground">
       <Button
@@ -95,7 +82,6 @@ export function PostEngagement({
           >
             Viết nội dung kèm theo
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => void share()}>Chia sẻ nhanh</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <PostShareComposer post={post} open={composerOpen} onOpenChange={setComposerOpen} />

@@ -45,6 +45,12 @@ export function useLoginMutation() {
     mutationFn: (data: LoginRequest) => authApi.login(data),
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.me(), user)
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth' && !query.getObserversCount(),
+      })
+      void queryClient.resetQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      })
     },
   })
 }
@@ -55,6 +61,12 @@ export function useRegisterMutation() {
     mutationFn: (data: RegisterRequest) => authApi.register(data),
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.me(), user)
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth' && !query.getObserversCount(),
+      })
+      void queryClient.resetQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      })
     },
   })
 }
