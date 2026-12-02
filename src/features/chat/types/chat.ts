@@ -33,6 +33,7 @@ export type Conversation = {
   avatarUrl?: string | null
   partnerLocked?: boolean
   memberIds: string[]
+  members?: ChatMember[]
   muted?: boolean
   blocked?: boolean
   unread?: number

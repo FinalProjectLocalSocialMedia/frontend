@@ -130,6 +130,7 @@ export function ChatPage() {
             avatarUrl,
             partnerLocked,
             memberIds: s.members.map((m: ChatMember) => m.id),
+            members: s.members,
             unread: 0,
           }
         }),
@@ -363,6 +364,7 @@ export function ChatPage() {
         avatarUrl,
         partnerLocked,
         memberIds: summary.members?.map((m: ChatMember) => m.id) || [],
+        members: summary.members || [],
         unread: 0,
       }
 
@@ -587,11 +589,15 @@ export function ChatPage() {
           memberIds: [targetUser.id],
         })
 
+        const otherMember = newConv.members?.find((m) => m.id !== user.id)
         const mapped: Conversation = {
           id: newConv.id,
           kind: 'direct',
-          name: targetUser.fullName,
-          memberIds: [user.id, targetUser.id],
+          name: otherMember?.fullName && otherMember.fullName !== 'Member' ? otherMember.fullName : targetUser.fullName,
+          avatarUrl: otherMember?.avatarUrl ?? null,
+          partnerLocked: Boolean(otherMember?.isLocked),
+          memberIds: newConv.members?.map((m) => m.id) ?? [user.id, targetUser.id],
+          members: newConv.members,
           unread: 0,
         }
 
@@ -645,7 +651,8 @@ export function ChatPage() {
           id: newConv.id,
           kind: 'group',
           name,
-          memberIds: [user.id, ...realMemberIds],
+          memberIds: newConv.members?.map((m) => m.id) ?? [user.id, ...realMemberIds],
+          members: newConv.members,
           unread: 0,
         }
 

@@ -206,6 +206,9 @@ export function ConversationList({
               {conversation.kind === 'group' ? (
                 <GroupAvatars
                   ids={conversation.memberIds.filter((id) => id !== 'me' && id !== currentUserId)}
+                  members={conversation.members?.filter(
+                    (m) => m.id !== 'me' && m.id !== currentUserId,
+                  )}
                 />
               ) : (
                 <ChatAvatar

@@ -55,6 +55,9 @@ function DetailsBody({
   onBlock,
   onDelete,
 }: Omit<Props, 'asSheet' | 'open' | 'onOpenChange'>) {
+  const memberById = new Map((conversation.members ?? []).map((m) => [m.id, m]))
+  const isGroup = conversation.kind === 'group'
+
   return (
     <>
       <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -64,22 +67,31 @@ function DetailsBody({
         {conversation.memberIds.map((id) => {
           const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
           const user = isTestEnv ? userById(id) : null
+          const member = memberById.get(id)
           const isSelf = id === 'me' || (Boolean(currentUserId) && id === currentUserId)
-          const isLockedPartner = Boolean(conversation.partnerLocked && !isSelf)
+          const isLockedPartner = Boolean((conversation.partnerLocked && !isSelf) || member?.isLocked)
+          const resolvedMemberName =
+            member?.fullName && member.fullName !== 'Member' ? member.fullName : undefined
           const memberName = isLockedPartner
             ? 'Người dùng Nearby'
-            : user?.name || (isSelf ? 'Bạn' : conversation.name || 'Thành viên')
+            : isSelf
+              ? resolvedMemberName || user?.name || 'Bạn'
+              : resolvedMemberName ||
+                user?.name ||
+                (!isGroup ? conversation.name : undefined) ||
+                'Thành viên'
           const memberUsername = isLockedPartner ? '' : user?.username || ''
+          const memberAvatarUrl = isLockedPartner
+            ? undefined
+            : (member?.avatarUrl ??
+              (!isSelf && !isGroup ? (conversation.avatarUrl ?? undefined) : undefined))
+
           return (
             <div key={id} className="flex items-center gap-3">
               <ChatAvatar
                 id={id}
                 name={memberName}
-                avatarUrl={
-                  !isLockedPartner && !isSelf && conversation.kind === 'direct'
-                    ? (conversation.avatarUrl ?? undefined)
-                    : undefined
-                }
+                avatarUrl={memberAvatarUrl}
                 empty={isLockedPartner}
                 small
               />

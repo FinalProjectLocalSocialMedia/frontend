@@ -67,6 +67,8 @@ export function ChatWindow({
   const otherId = conversation.memberIds.find((id) => id !== 'me' && id !== currentUserId) ?? 'me'
   const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
   const other = isTestEnv ? userById(otherId) : null
+  const memberById = new Map((conversation.members ?? []).map((m) => [m.id, m]))
+  const isGroup = conversation.kind === 'group'
   const term = search.trim().toLowerCase()
   const visible = term
     ? messages.filter((m) =>
@@ -145,6 +147,9 @@ export function ChatWindow({
           {conversation.kind === 'group' ? (
             <GroupAvatars
               ids={conversation.memberIds.filter((id) => id !== 'me' && id !== currentUserId)}
+              members={conversation.members?.filter(
+                (m) => m.id !== 'me' && m.id !== currentUserId,
+              )}
             />
           ) : (
             <ChatAvatar
@@ -209,28 +214,43 @@ export function ChatWindow({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
-          {visible.map((message) => (
-            <MessageRow
-              key={message.id}
-              message={message}
-              quoted={message.replyTo ? messages.find((m) => m.id === message.replyTo) : undefined}
-              onReply={() => setReply(message)}
-              currentUserId={currentUserId}
-              partnerName={conversation.name}
-              partnerAvatarUrl={conversation.partnerLocked ? undefined : (conversation.avatarUrl ?? undefined)}
-              partnerLocked={conversation.partnerLocked}
-            />
-          ))}
+          {visible.map((message) => {
+            const sender = memberById.get(message.senderId)
+            const senderLocked = Boolean(sender?.isLocked ?? (!isGroup && conversation.partnerLocked))
+            const senderName = senderLocked
+              ? 'Người dùng Nearby'
+              : sender?.fullName && sender.fullName !== 'Member'
+                ? sender.fullName
+                : isGroup
+                  ? undefined
+                  : conversation.name
+            const senderAvatarUrl = senderLocked
+              ? undefined
+              : (sender?.avatarUrl ?? (isGroup ? undefined : (conversation.avatarUrl ?? undefined)))
+
+            return (
+              <MessageRow
+                key={message.id}
+                message={message}
+                quoted={message.replyTo ? messages.find((m) => m.id === message.replyTo) : undefined}
+                onReply={() => setReply(message)}
+                currentUserId={currentUserId}
+                partnerName={senderName}
+                partnerAvatarUrl={senderAvatarUrl}
+                partnerLocked={senderLocked}
+              />
+            )
+          })}
 
           {isOtherTyping && !conversation.partnerLocked && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground py-1 animate-in fade-in duration-200">
-              <ChatAvatar id={otherId} name={conversation.name} small />
+              <ChatAvatar id={otherId} name={isGroup ? 'Thành viên' : conversation.name} small />
               <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm bg-muted/80 px-3.5 py-2 text-xs">
                 <span className="size-1.5 rounded-full bg-primary/70 animate-bounce [animation-delay:-0.3s]" />
                 <span className="size-1.5 rounded-full bg-primary/70 animate-bounce [animation-delay:-0.15s]" />
                 <span className="size-1.5 rounded-full bg-primary/70 animate-bounce" />
                 <span className="ml-1 text-[11px] font-medium text-foreground/80">
-                  {conversation.name} đang soạn tin...
+                  {isGroup ? 'Có người đang soạn tin...' : `${conversation.name} đang soạn tin...`}
                 </span>
               </div>
             </div>
@@ -248,8 +268,11 @@ export function ChatWindow({
       {reply && (
         <div className="flex items-center justify-between border-t border-border bg-muted/40 px-4 py-2 text-xs">
           <span className="truncate">
-            Đang trả lời {userById(reply.senderId)?.name || conversation.name}:{' '}
-            {reply.text || reply.attachmentLabel || 'Tệp đính kèm'}
+            Đang trả lời{' '}
+            {memberById.get(reply.senderId)?.fullName ||
+              userById(reply.senderId)?.name ||
+              (isGroup ? 'Thành viên' : conversation.name)}
+            : {reply.text || reply.attachmentLabel || 'Tệp đính kèm'}
           </span>
           <Button
             variant="ghost"

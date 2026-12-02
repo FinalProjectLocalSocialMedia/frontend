@@ -1,4 +1,5 @@
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { isAxiosError } from 'axios'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PostCard } from '@/features/post/components/post-card'
@@ -19,6 +20,7 @@ type PostDetailLocationState = {
 export default function PostDetail() {
   const { postId } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const locationState = (location.state as PostDetailLocationState) ?? null
   const isFromMap = Boolean(locationState?.fromMap && locationState?.from)
   const backUrl = isFromMap && locationState?.from ? locationState.from : '/'
@@ -28,6 +30,7 @@ export default function PostDetail() {
     queryKey: postKeys.detail(postId ?? ''),
     queryFn: () => getPostById(postId as string),
     enabled: Boolean(postId),
+    retry: false,
   })
   const commentCount = postQuery.data?.commentCount ?? 0
   const commentQuery = useInfiniteQuery({
@@ -50,21 +53,55 @@ export default function PostDetail() {
     )
   }
   const selectedPost = postQuery.data
+  const isUnavailableError =
+    postQuery.isError &&
+    isAxiosError(postQuery.error) &&
+    (postQuery.error.response?.status === 404 || postQuery.error.response?.status === 403)
 
-  if (!selectedPost || postQuery.isError) {
+  if (isUnavailableError || (!postQuery.isError && !selectedPost)) {
     return (
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10">
-        <Button render={<Link to={backUrl} />} nativeButton={false} variant="ghost" className="mb-5">
-          <ArrowLeft data-icon="inline-start" /> {backLabel}
-        </Button>
-        <div className="max-w-2xl rounded-2xl border border-border bg-card px-6 py-12 text-center">
+      <div className="mx-auto max-w-3xl px-5 py-16">
+        <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center">
           <h1 className="text-lg font-semibold">Nội dung không khả dụng</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Bài viết này có thể đã bị xóa hoặc không còn khả dụng.
+            Bài viết này hiện không khả dụng.
           </p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => navigate(-1)}>
+            Quay lại
+          </Button>
         </div>
-      </section>
+      </div>
     )
+  }
+
+  if (postQuery.isError) {
+    return (
+      <div className="mx-auto max-w-3xl px-5 py-16">
+        <div role="alert" className="rounded-2xl border border-border bg-card px-6 py-12 text-center">
+          <p className="text-sm text-destructive">
+            {isAxiosError<{ message?: string }>(postQuery.error)
+              ? postQuery.error.response?.data?.message ||
+                postQuery.error.message ||
+                'Không thể tải thông tin bài viết.'
+              : postQuery.error instanceof Error
+                ? postQuery.error.message
+                : 'Không thể tải thông tin bài viết.'}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => void postQuery.refetch()}
+          >
+            Thử lại
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!selectedPost) {
+    return null
   }
 
   return (
