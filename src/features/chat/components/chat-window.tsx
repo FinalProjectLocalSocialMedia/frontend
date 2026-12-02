@@ -312,7 +312,7 @@ export function ChatWindow({
 
       {conversation.partnerLocked ? (
         <div className="border-t border-border bg-card px-4 py-4 text-center text-sm text-muted-foreground">
-          Giờ bạn không thể nhắn tin cho người này
+          Hiện tại bạn không thể nhắn tin cho người này
         </div>
       ) : (
         <div className="border-t border-border bg-card p-3">

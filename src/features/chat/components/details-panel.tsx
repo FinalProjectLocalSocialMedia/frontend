@@ -22,7 +22,6 @@ type Props = {
   onOpenChange: (open: boolean) => void
   onMute: () => void
   onBlock: () => void
-  onReport: () => void
   onDelete: () => void
 }
 
@@ -54,7 +53,6 @@ function DetailsBody({
   currentUserId,
   onMute,
   onBlock,
-  onReport,
   onDelete,
 }: Omit<Props, 'asSheet' | 'open' | 'onOpenChange'>) {
   return (
@@ -102,9 +100,6 @@ function DetailsBody({
         </Action>
         <Action onClick={onBlock} icon={<Ban />}>
           {conversation.blocked ? 'Bỏ chặn cuộc trò chuyện' : 'Chặn cuộc trò chuyện'}
-        </Action>
-        <Action onClick={onReport} icon={<Flag />}>
-          Báo cáo cuộc trò chuyện
         </Action>
         <Action onClick={onDelete} icon={<Trash2 />} destructive>
           Xóa cuộc trò chuyện

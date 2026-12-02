@@ -20,7 +20,6 @@ import type {
 import { ChatWindow } from '../components/chat-window'
 import { ConversationList } from '../components/conversation-list'
 import { DetailsPanel } from '../components/details-panel'
-import { ReportDialog } from '../components/report-dialog'
 import { NewChatDialog } from '../components/new-chat-dialog'
 
 const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
@@ -49,7 +48,7 @@ export function ChatPage() {
   const [query, setQuery] = useState('')
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [newChatOpen, setNewChatOpen] = useState(false)
-  const [reportOpen, setReportOpen] = useState(false)
+
   const [isOtherTyping, setIsOtherTyping] = useState(false)
   const isDesktop = useIsDesktop()
   const sendReadRef = useRef<((messageId: string, conversationId?: string) => void) | null>(null)
@@ -746,10 +745,6 @@ export function ChatPage() {
                 updateActive({ blocked: !active.blocked })
                 toast(active.blocked ? 'Đã bỏ chặn' : 'Đã chặn cuộc trò chuyện')
               }}
-              onReport={() => {
-                if (!isDesktop) setDetailsOpen(false)
-                setReportOpen(true)
-              }}
               onDelete={deleteActive}
             />
           </>
@@ -783,7 +778,6 @@ export function ChatPage() {
         currentUserId={user?.id}
       />
 
-      {reportOpen && <ReportDialog onClose={() => setReportOpen(false)} />}
     </div>
   )
 }
