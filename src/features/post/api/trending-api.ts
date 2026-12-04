@@ -5,12 +5,18 @@ export interface GetTrendingPostsParams {
   limit?: number
   locationId?: string
   h3Index?: string
+  latitude?: number
+  longitude?: number
+  radiusKm?: number
 }
 
 export interface GetTrendingKeywordsParams {
   limit?: number
   locationId?: string
   h3Index?: string
+  latitude?: number
+  longitude?: number
+  radiusKm?: number
 }
 
 export async function getTrendingPosts(params?: GetTrendingPostsParams): Promise<TrendingPostDto[]> {
@@ -19,6 +25,9 @@ export async function getTrendingPosts(params?: GetTrendingPostsParams): Promise
       limit: params?.limit ?? 20,
       locationId: params?.locationId,
       h3Index: params?.h3Index,
+      latitude: params?.latitude,
+      longitude: params?.longitude,
+      radiusKm: params?.radiusKm,
     },
   })
   return response.data
@@ -30,6 +39,9 @@ export async function getTrendingKeywords(params?: GetTrendingKeywordsParams): P
       limit: params?.limit ?? 10,
       locationId: params?.locationId,
       h3Index: params?.h3Index,
+      latitude: params?.latitude,
+      longitude: params?.longitude,
+      radiusKm: params?.radiusKm,
     },
   })
   return response.data

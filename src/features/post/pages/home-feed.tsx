@@ -48,8 +48,16 @@ export default function HomeFeed() {
   const radiusKm = nearby_map_last_view ? JSON.parse(nearby_map_last_view).radiusKm : 1
 
 
-  const trendingPostsQuery = useTrendingPostsQuery(undefined, activeTab === 'trending')
-  const trendingKeywordsQuery = useTrendingKeywordsQuery({ limit: 8 })
+  const trendingLocationParams = gpsPosition
+    ? {
+        latitude: gpsPosition.latitude,
+        longitude: gpsPosition.longitude,
+        radiusKm,
+      }
+    : undefined
+
+  const trendingPostsQuery = useTrendingPostsQuery(trendingLocationParams, activeTab === 'trending')
+  const trendingKeywordsQuery = useTrendingKeywordsQuery({ limit: 8, ...trendingLocationParams })
 
 
 
