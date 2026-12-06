@@ -1,7 +1,9 @@
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query'
-import { MessageCircle } from 'lucide-react'
+import { LogIn, MessageCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { useAuth } from '@/features/auth/context/auth-context'
 import { useInfiniteScroll } from '../hooks/use-infinite-scroll'
 import type { CommentCursorPage } from '../types/comment'
 import { CommentCard } from './comment-card'
@@ -18,6 +20,7 @@ export function CommentSection({
   commentQuery: CommentQuery
   postId: string
 }) {
+  const { isAuthenticated } = useAuth()
   const sentinelRef = useInfiniteScroll({
     enabled: !!commentQuery.hasNextPage && !commentQuery.isFetchingNextPage,
     onLoadMore: () => void commentQuery.fetchNextPage(),
@@ -37,7 +40,16 @@ export function CommentSection({
       </div>
 
       <div className="mb-4">
-        <CommentComposer postId={postId} />
+        {isAuthenticated ? (
+          <CommentComposer postId={postId} />
+        ) : (
+          <div className="flex items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-4">
+            <Button render={<Link to="/login" />} nativeButton={false} variant="outline" size="sm">
+              <LogIn data-icon="inline-start" className="size-4" />
+              Đăng nhập để bình luận
+            </Button>
+          </div>
+        )}
       </div>
 
       {commentCount === 0 ? (

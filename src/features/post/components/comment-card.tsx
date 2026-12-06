@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Heart, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -26,8 +27,9 @@ export function CommentCard({
   parentComment?: CommentData
 }) {
   const [replying, setReplying] = useState(false)
+  const navigate = useNavigate()
 
-  const { user } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   const isOwnComment = user?.id === comment.author.id
   const commentLikeMutation = useToggleCommentLike(comment, postId)
   const deleteCommentMutation = useDeleteComment(postId)
@@ -87,7 +89,13 @@ export function CommentCard({
             aria-label={comment.isLikedByMe ? 'Bỏ thích bình luận' : 'Thích bình luận'}
             aria-pressed={comment.isLikedByMe}
             disabled={commentLikeMutation.isPending}
-            onClick={() => commentLikeMutation.mutate(!comment.isLikedByMe)}
+            onClick={() => {
+              if (!isAuthenticated) {
+                navigate('/login')
+                return
+              }
+              commentLikeMutation.mutate(!comment.isLikedByMe)
+            }}
           >
             <Heart
               aria-hidden="true"
@@ -101,7 +109,13 @@ export function CommentCard({
             size="xs"
             aria-expanded={replying}
             aria-pressed={replying}
-            onClick={() => setReplying((value) => !value)}
+            onClick={() => {
+              if (!isAuthenticated) {
+                navigate('/login')
+                return
+              }
+              setReplying((value) => !value)
+            }}
           >
             <MessageCircle aria-hidden="true" />
             Trả lời

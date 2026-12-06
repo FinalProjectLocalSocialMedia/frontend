@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Heart, MessageCircle, Share2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useAuth } from '@/features/auth/context/auth-context'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { PostSearchItem } from '../types/post'
@@ -31,6 +32,8 @@ export function PostEngagement({
   onOpenComments,
   onShare,
 }: PostEngagementProps) {
+  const { isAuthenticated } = useAuth()
+  const navigate = useNavigate()
   const [composerOpen, setComposerOpen] = useState(false)
 
   async function copyText(text: string) {
@@ -50,7 +53,13 @@ export function PostEngagement({
         aria-pressed={liked}
         aria-label={liked ? 'Bỏ thích' : 'Thích'}
         disabled={isLikePending}
-        onClick={() => toggleLiked()}
+        onClick={() => {
+          if (!isAuthenticated) {
+            navigate('/login')
+            return
+          }
+          toggleLiked()
+        }}
         className={cn('-ml-2.5', liked && 'text-rose-500 hover:text-rose-500')}
       >
         <Heart className={cn(liked && 'fill-current')} />
@@ -76,6 +85,10 @@ export function PostEngagement({
         <DropdownMenuContent align="start">
           <DropdownMenuItem
             onClick={() => {
+              if (!isAuthenticated) {
+                navigate('/login')
+                return
+              }
               onShare?.()
               setComposerOpen(true)
             }}

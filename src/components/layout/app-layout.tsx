@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { GoogleMapsProvider } from '@/components/map/google-maps-provider'
+import { useAuth } from '@/lib/auth-context'
 import { preloadExplorePage } from '@/lib/preload-explore'
 import { BottomNav } from './bottom-nav'
 import { CreatePostContext } from './create-post-context'
@@ -16,8 +17,16 @@ import { Sidebar } from './sidebar'
  */
 export function AppLayout() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
-  const openCreate = () => setCreateOpen(true)
+  const openCreate = () => {
+    if (!isAuthenticated) {
+      navigate('/login')
+      return
+    }
+    setCreateOpen(true)
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0)
