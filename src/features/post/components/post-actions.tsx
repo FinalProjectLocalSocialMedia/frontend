@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Bookmark, BookmarkCheck, Copy, Flag, Loader2, MoreHorizontal, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -21,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ReportTargetDialog } from '@/components/shared/report-target-dialog'
+import { useAuth } from '@/features/auth/context/auth-context'
 import { PostSearchItem } from '../types/post'
 
 interface PostActionsProps {
@@ -33,6 +35,8 @@ interface PostActionsProps {
 }
 
 export function PostActions({ post, saved, isOwn, isDeletePending, toggleSaved, removePost }: PostActionsProps) {
+  const { isAuthenticated } = useAuth()
+  const navigate = useNavigate()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [reportDialogOpen, setReportDialogOpen] = useState(false)
 
@@ -63,6 +67,10 @@ export function PostActions({ post, saved, isOwn, isDeletePending, toggleSaved, 
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuItem
           onClick={() => {
+            if (!isAuthenticated) {
+              navigate('/login')
+              return
+            }
             toggleSaved(post.id)
           }}
         >
@@ -83,7 +91,13 @@ export function PostActions({ post, saved, isOwn, isDeletePending, toggleSaved, 
         ) : (
           <DropdownMenuItem
             variant="destructive"
-            onClick={() => setReportDialogOpen(true)}
+            onClick={() => {
+              if (!isAuthenticated) {
+                navigate('/login')
+                return
+              }
+              setReportDialogOpen(true)
+            }}
           >
             <Flag /> Báo cáo bài viết
           </DropdownMenuItem>

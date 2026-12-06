@@ -430,13 +430,27 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-48">
                     {!isBlocking && (
-                      <DropdownMenuItem onClick={() => setBlockOpen(true)}>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          if (!authUser) {
+                            navigate('/login')
+                            return
+                          }
+                          setBlockOpen(true)
+                        }}
+                      >
                         <UserRound /> Chặn người dùng
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
                       variant="destructive"
-                      onClick={() => setReportOpen(true)}
+                      onClick={() => {
+                        if (!authUser) {
+                          navigate('/login')
+                          return
+                        }
+                        setReportOpen(true)
+                      }}
                     >
                       <Flag /> Báo cáo người dùng
                     </DropdownMenuItem>
