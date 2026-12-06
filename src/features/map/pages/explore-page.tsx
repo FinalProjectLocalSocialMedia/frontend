@@ -67,7 +67,58 @@ export default function ExplorePage() {
   const [totalPostsInView, setTotalPostsInView] = useState<number>(0)
   const [loadedPlaces, setLoadedPlaces] = useState<MapPlace[]>([])
   const [dismissedFocusPlaceId, setDismissedFocusPlaceId] = useState<string | null>(null)
+  // Nếu người dùng đã mở sẵn URL có tìm kiếm/địa điểm/toạ độ hoặc đã tương tác với bản đồ, không để auto-GPS nhảy đè tâm & URL
+  const hasInitialContext = Boolean(
+    urlState.searchQuery || urlState.placeId || urlState.topic || searchParams.get('lat'),
+  )
+  const [hasUserInteracted, setHasUserInteracted] = useState(hasInitialContext)
   const mapRef = useRef<google.maps.Map | null>(null)
+  const handledNavKeyRef = useRef<string | null>(null)
+
+  const applyPinnedLocation = useCallback(
+    (map: google.maps.Map, navKey: string, state: {
+      pinnedPlace?: { name: string; location: GeoPoint }
+      pinLocationName?: string
+    } | null) => {
+      if (handledNavKeyRef.current === navKey) return
+
+      if (state?.pinnedPlace) {
+        handledNavKeyRef.current = navKey
+        map.panTo({
+          lat: state.pinnedPlace.location.latitude,
+          lng: state.pinnedPlace.location.longitude,
+        })
+        map.setZoom(17)
+        return
+      }
+
+      const pinLocationName = state?.pinLocationName
+      if (pinLocationName && typeof google !== 'undefined' && google.maps?.Geocoder) {
+        handledNavKeyRef.current = navKey
+        const geocoder = new google.maps.Geocoder()
+        void geocoder.geocode({ address: pinLocationName, region: 'VN' }).then((res) => {
+          const first = res.results?.[0]
+          if (first?.geometry?.location) {
+            const target: GeoPoint = {
+              latitude: first.geometry.location.lat(),
+              longitude: first.geometry.location.lng(),
+            }
+            setHasUserInteracted(true)
+            setSearchInputValue(pinLocationName)
+            setAreaCenter(target)
+            setRedPinPosition(target)
+            if (first.geometry.viewport) {
+              map.fitBounds(first.geometry.viewport)
+            } else {
+              map.panTo({ lat: target.latitude, lng: target.longitude })
+              map.setZoom(17)
+            }
+          }
+        })
+      }
+    },
+    [],
+  )
 
   // Đồng bộ ghim đỏ và tên địa điểm trên thanh search khi điều hướng từ PostCard sang ExplorePage
   useEffect(() => {
@@ -82,14 +133,14 @@ export default function ExplorePage() {
       setSearchInputValue(name)
       setAreaCenter(location)
       setRedPinPosition(location)
-      if (mapRef.current) {
-        mapRef.current.panTo({ lat: location.latitude, lng: location.longitude })
-        mapRef.current.setZoom(17)
-      }
     } else if (state?.pinLocationName) {
       setSearchInputValue(state.pinLocationName)
     }
-  }, [routerLocation.key, routerLocation.state])
+
+    if (mapRef.current && (state?.pinnedPlace || state?.pinLocationName)) {
+      applyPinnedLocation(mapRef.current, routerLocation.key, state)
+    }
+  }, [routerLocation.key, routerLocation.state, applyPinnedLocation])
 
   // Tính toán địa điểm tiêu điểm gần tâm bản đồ khi zoom >= 17 (mục 6.6)
   // Tuyệt đối không gọi thêm API nào, chỉ dùng danh sách marker đã tải trong bộ nhớ
@@ -140,12 +191,6 @@ export default function ExplorePage() {
     },
     [setSource],
   )
-
-  // Nếu người dùng đã mở sẵn URL có tìm kiếm/địa điểm/toạ độ hoặc đã tương tác với bản đồ, không để auto-GPS nhảy đè tâm & URL
-  const hasInitialContext = Boolean(
-    urlState.searchQuery || urlState.placeId || urlState.topic || searchParams.get('lat'),
-  )
-  const [hasUserInteracted, setHasUserInteracted] = useState(hasInitialContext)
 
   const { gpsPosition, isLoadingGps, requestGps } = useUserLocation({
     onGpsAcquired: handleGpsAcquired,
@@ -227,41 +272,12 @@ export default function ExplorePage() {
           onIdle={handleMapIdle}
           onMapReady={(map) => {
             mapRef.current = map
+            if (!map) return
             const state = routerLocation.state as {
               pinnedPlace?: { name: string; location: GeoPoint }
               pinLocationName?: string
             } | null
-            if (map && state?.pinnedPlace) {
-              map.panTo({
-                lat: state.pinnedPlace.location.latitude,
-                lng: state.pinnedPlace.location.longitude,
-              })
-              map.setZoom(17)
-              return
-            }
-            const pinLocationName = state?.pinLocationName
-            if (map && pinLocationName && typeof google !== 'undefined' && google.maps?.Geocoder) {
-              const geocoder = new google.maps.Geocoder()
-              void geocoder.geocode({ address: pinLocationName, region: 'VN' }).then((res) => {
-                const first = res.results?.[0]
-                if (first?.geometry?.location) {
-                  const target: GeoPoint = {
-                    latitude: first.geometry.location.lat(),
-                    longitude: first.geometry.location.lng(),
-                  }
-                  setHasUserInteracted(true)
-                  setSearchInputValue(pinLocationName)
-                  setAreaCenter(target)
-                  setRedPinPosition(target)
-                  if (first.geometry.viewport) {
-                    map.fitBounds(first.geometry.viewport)
-                  } else {
-                    map.panTo({ lat: target.latitude, lng: target.longitude })
-                    map.setZoom(17)
-                  }
-                }
-              })
-            }
+            applyPinnedLocation(map, routerLocation.key, state)
           }}
           className="size-full"
         >

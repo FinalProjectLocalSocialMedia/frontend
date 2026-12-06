@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { Map, useMap } from '@vis.gl/react-google-maps'
 import { VITE_GOOGLE_MAPS_ID } from '@/config/env'
 import { useForceLight } from '@/components/theme-provider'
@@ -35,10 +35,15 @@ function MapSynchronizer({
   onMapClick?: (event: google.maps.MapMouseEvent) => void
 }) {
   const map = useMap()
+  const onMapReadyRef = useRef(onMapReady)
 
   useEffect(() => {
-    onMapReady(map)
-  }, [map, onMapReady])
+    onMapReadyRef.current = onMapReady
+  }, [onMapReady])
+
+  useEffect(() => {
+    onMapReadyRef.current(map)
+  }, [map])
 
   useEffect(() => {
     if (!map) return
