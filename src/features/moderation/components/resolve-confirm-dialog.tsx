@@ -3,6 +3,7 @@ import { AlertCircle, ShieldAlert } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -29,14 +30,13 @@ type ResolveConfirmDialogProps = {
     warningMessage?: string
     lockReason?: string
     resolutionNote: string
+    resolveRelated: boolean
   }) => Promise<void>
   isSubmitting?: boolean
 }
 
 const ACTION_LABELS: Record<ModerationAction, string> = {
   REMOVE_CONTENT: 'Gỡ bỏ nội dung vi phạm',
-  WARN_OWNER: 'Gửi cảnh báo tới tác giả',
-  LOCK_OWNER: 'Khoá tài khoản tác giả',
   WARN_USER: 'Gửi cảnh báo người dùng',
   LOCK_USER: 'Khoá tài khoản người dùng',
   REJECT: 'Bác bỏ báo cáo (Không vi phạm)',
@@ -63,10 +63,11 @@ export function ResolveConfirmDialog({
     'Tài khoản có hành vi vi phạm nghiêm trọng hoặc tái phạm nhiều lần tiêu chuẩn cộng đồng.',
   )
   const [resolutionNote, setResolutionNote] = useState(initialResolutionNote)
+  const [resolveRelated, setResolveRelated] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const hasWarn = actions.includes('WARN_OWNER') || actions.includes('WARN_USER')
-  const hasLock = actions.includes('LOCK_OWNER') || actions.includes('LOCK_USER')
+  const hasWarn = actions.includes('WARN_USER')
+  const hasLock = actions.includes('LOCK_USER')
   const isReject = actions.includes('REJECT')
 
   const handleConfirm = async () => {
@@ -87,6 +88,7 @@ export function ResolveConfirmDialog({
         warningMessage: hasWarn ? warningMessage.trim() : undefined,
         lockReason: hasLock ? lockReason.trim() : undefined,
         resolutionNote: resolutionNote.trim(),
+        resolveRelated: reportCount > 1 ? resolveRelated : false,
       })
       onOpenChange(false)
     } catch (err: unknown) {
@@ -139,21 +141,43 @@ export function ResolveConfirmDialog({
             </div>
           </div>
 
-          {/* Thông báo phạm vi xử lý (D7) */}
-          <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-            {isReject ? (
-              <p>
-                Quyết định này sẽ bác bỏ <strong>{reportCount}</strong> báo cáo đang chờ cùng đối
-                tượng. Tác giả ({ownerName}) sẽ <strong>không</strong> nhận thông báo.
-              </p>
-            ) : (
-              <p>
-                Quyết định này sẽ xử lý đồng thời <strong>{reportCount}</strong> báo cáo đang chờ
-                cùng đối tượng, gửi thông báo cảm ơn tới tất cả người báo cáo và áp dụng chế tài lên{' '}
-                <strong>{ownerName}</strong>.
-              </p>
-            )}
-          </div>
+          {/* Tuỳ chọn xử lý đồng thời các báo cáo liên quan */}
+          {reportCount > 1 ? (
+            <label className="flex items-start gap-3 rounded-lg border bg-muted/40 p-3 cursor-pointer">
+              <Checkbox
+                checked={resolveRelated}
+                onCheckedChange={(checked) => setResolveRelated(Boolean(checked))}
+                disabled={isSubmitting}
+                className="mt-0.5"
+              />
+              <div className="space-y-1 text-xs">
+                <span className="font-medium text-foreground block">
+                  Xử lý đồng thời {reportCount - 1} báo cáo đang chờ còn lại cùng đối tượng
+                </span>
+                <p className="text-muted-foreground leading-relaxed">
+                  {resolveRelated
+                    ? isReject
+                      ? `Bác bỏ cùng lúc toàn bộ ${reportCount} báo cáo đang chờ. Chủ đối tượng (${ownerName}) sẽ không nhận thông báo.`
+                      : `Áp dụng cùng quyết định cho toàn bộ ${reportCount} báo cáo đang chờ và gửi thông báo kết quả tới tất cả người báo cáo.`
+                    : 'Chỉ cập nhật trạng thái cho báo cáo hiện tại; các báo cáo đang chờ khác của đối tượng này vẫn giữ nguyên trạng thái PENDING.'}
+                </p>
+              </div>
+            </label>
+          ) : (
+            <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+              {isReject ? (
+                <p>
+                  Quyết định này sẽ bác bỏ báo cáo hiện tại. Chủ đối tượng ({ownerName}) sẽ{' '}
+                  <strong>không</strong> nhận thông báo.
+                </p>
+              ) : (
+                <p>
+                  Quyết định này sẽ xử lý báo cáo hiện tại, gửi thông báo tới người báo cáo và áp
+                  dụng chế tài lên <strong>{ownerName}</strong>.
+                </p>
+              )}
+            </div>
+          )}
 
           <FieldGroup className="space-y-3">
             {/* Nhập nội dung cảnh báo nếu có WARN */}

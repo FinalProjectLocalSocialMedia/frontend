@@ -30,6 +30,7 @@ import type { ResolveReportInput } from '@/features/admin-moderation/lib/types'
 import { useReportDetail, useResolveReport } from '../api/reports.queries'
 import { ActionPanel } from '../components/action-panel'
 import { ContentPreview } from '../components/content-preview'
+import { RelatedReportsDialog } from '../components/related-reports-dialog'
 import { ReportTimeline } from '../components/report-timeline'
 
 export function ContentReportDetailPage() {
@@ -37,6 +38,7 @@ export function ContentReportDetailPage() {
   const navigate = useNavigate()
   const [conflictError, setConflictError] = useState<string | null>(null)
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null)
+  const [relatedDialogOpen, setRelatedDialogOpen] = useState(false)
 
   const { data: report, isLoading, error, refetch } = useReportDetail(id)
   const resolveMutation = useResolveReport()
@@ -171,13 +173,30 @@ export function ContentReportDetailPage() {
       {report.reportCount > 1 && (
         <Alert className="border-sky-500/30 bg-sky-500/10 text-sky-950 dark:text-sky-200">
           <Flame className="size-4 text-sky-600 dark:text-sky-400" />
-          <AlertDescription className="text-xs">
-            Đối tượng này đã nhận được <strong>{report.reportCount}</strong> lượt báo cáo vi phạm từ
-            người dùng. Khi bạn xác nhận quyết định xử lý, hệ thống sẽ tự động gộp và đồng bộ kết
-            quả đến tất cả {report.reportCount} báo cáo tương ứng.
-          </AlertDescription>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <AlertDescription className="text-xs flex-1 min-w-0">
+              Đối tượng này đã nhận được <strong>{report.reportCount}</strong> lượt báo cáo vi phạm
+              đang chờ xử lý từ người dùng.
+            </AlertDescription>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 shrink-0 border-sky-500/40 bg-background/80 text-xs hover:bg-background"
+              onClick={() => setRelatedDialogOpen(true)}
+            >
+              Xem các báo cáo liên quan
+            </Button>
+          </div>
         </Alert>
       )}
+
+      <RelatedReportsDialog
+        open={relatedDialogOpen}
+        onOpenChange={setRelatedDialogOpen}
+        reports={report.relatedReports ?? []}
+        currentReportId={report.id}
+      />
 
       {/* Grid 2 cột: Cột chính (Nội dung & Lịch sử) - Cột phụ (Quyết định xử lý & Lịch sử chế tài) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

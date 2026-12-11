@@ -85,20 +85,10 @@ const MODERATION_ACTION_LABELS: Record<
     variant: 'destructive',
     icon: Trash2,
   },
-  WARN_OWNER: {
-    label: 'Cảnh báo chủ nội dung',
-    variant: 'outline',
-    icon: AlertTriangle,
-  },
   WARN_USER: {
     label: 'Cảnh báo tài khoản',
     variant: 'outline',
     icon: AlertTriangle,
-  },
-  LOCK_OWNER: {
-    label: 'Khoá tài khoản vi phạm',
-    variant: 'destructive',
-    icon: Lock,
   },
   LOCK_USER: {
     label: 'Khoá tài khoản người dùng',

@@ -185,10 +185,18 @@ export type UserTarget = {
   recentPosts?: { id: Uuid; content: string; createdAt: IsoDateTime }[]
 }
 export type ReportTarget = PostTarget | CommentTarget | UserTarget
+export type RelatedReportItem = {
+  id: Uuid
+  reporter: UserRef
+  reason: string
+  reportedAt: IsoDateTime
+}
+
 export type ReportDetail = ReportListItem & {
   resolutionNote?: string // reports.resolution_note (≤ 255)
   handledBy?: StaffRef // reports.handle_moderator_id hoặc handle_admin_id (S1)
   otherReporters: UserRef[] // báo cáo PENDING khác cùng đối tượng
+  relatedReports?: RelatedReportItem[] // danh sách chi tiết báo cáo PENDING cùng đối tượng
   target: ReportTarget
   history: AuditLog[] // timeline
   sanctions?: SanctionRecord[] // lịch sử xử phạt của chủ đối tượng
@@ -202,8 +210,6 @@ export type ReportSummary = {
 
 export type ModerationAction =
   | 'REMOVE_CONTENT'
-  | 'WARN_OWNER'
-  | 'LOCK_OWNER' // báo cáo POST/COMMENT
   | 'WARN_USER'
   | 'LOCK_USER' // báo cáo USER
   | 'REJECT' // không vi phạm → status REJECTED
@@ -212,6 +218,7 @@ export type ResolveReportInput = {
   resolutionNote?: string // ≤ 255 (reports.resolution_note)
   warning?: WarnUserInput // bắt buộc khi có WARN_*
   lock?: LockUserInput // bắt buộc khi có LOCK_*
+  resolveRelated?: boolean // true (mặc định): xử lý đồng thời các báo cáo PENDING còn lại cùng đối tượng
 }
 export type ResolveReportResult = {
   reports: ReportListItem[] // mọi báo cáo bị ảnh hưởng (D7)
