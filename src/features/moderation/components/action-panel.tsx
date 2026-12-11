@@ -90,7 +90,7 @@ export function ActionPanel({
             : undefined,
         },
         {
-          id: 'WARN_OWNER',
+          id: 'WARN_USER',
           label: 'Cảnh báo tác giả',
           description: 'Gửi thông báo cảnh báo vi phạm tiêu chuẩn cộng đồng đến tác giả.',
           icon: MessageSquareWarning,
@@ -101,7 +101,7 @@ export function ActionPanel({
             : undefined,
         },
         {
-          id: 'LOCK_OWNER',
+          id: 'LOCK_USER',
           label: 'Khoá tài khoản tác giả',
           description: 'Khoá tài khoản tác giả (không thời hạn cho đến khi mở lại).',
           icon: Lock,
@@ -186,12 +186,14 @@ export function ActionPanel({
     warningMessage?: string
     lockReason?: string
     resolutionNote: string
+    resolveRelated: boolean
   }) => {
     const payload: ResolveReportInput = {
       actions: selectedActions,
       resolutionNote: data.resolutionNote || internalNote.trim() || undefined,
       warning: data.warningMessage ? { message: data.warningMessage } : undefined,
       lock: data.lockReason ? { reason: data.lockReason } : undefined,
+      resolveRelated: data.resolveRelated,
     }
 
     await onSubmit(payload)
