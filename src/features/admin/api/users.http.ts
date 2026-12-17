@@ -53,7 +53,7 @@ export const httpUsersService: UsersService = {
               avatarUrl: input.profile.avatarUrl || undefined,
               bio: input.profile.bio || undefined,
               dateOfBirth: input.profile.dateOfBirth || undefined,
-              gender: input.profile.gender ?? 1,
+              gender: input.profile.gender ?? 'OTHER',
             }
           : undefined,
     }

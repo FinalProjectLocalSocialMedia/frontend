@@ -308,16 +308,16 @@ export function UsersPage() {
         )
       },
     },
-    {
-      id: 'phoneNumber',
-      header: 'Số điện thoại',
-      className: 'w-[120px]',
-      cell: (item) => (
-        <span className="text-xs font-mono text-muted-foreground">
-          {canReadPii ? item.phoneNumber || '—' : maskPhone(item.phoneNumber)}
-        </span>
-      ),
-    },
+    // {
+    //   id: 'phoneNumber',
+    //   header: 'Số điện thoại',
+    //   className: 'w-[120px]',
+    //   cell: (item) => (
+    //     <span className="text-xs font-mono text-muted-foreground">
+    //       {canReadPii ? item.phoneNumber || '—' : maskPhone(item.phoneNumber)}
+    //     </span>
+    //   ),
+    // },
     {
       id: 'stats',
       header: 'Hoạt động',
