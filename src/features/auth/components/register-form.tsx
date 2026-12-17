@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import { useAuth } from '../context/auth-context'
-import type { AuthUser } from '../types/auth'
+import type { AuthUser, Gender } from '../types/auth'
 
 export interface RegisterFormProps {
   onSuccess?: (user: AuthUser) => void
@@ -22,6 +22,7 @@ export function RegisterForm({
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [gender, setGender] = useState<Gender>('MALE')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -55,6 +56,7 @@ export function RegisterForm({
         email: email.trim(),
         password,
         phoneNumber: phone.trim() || undefined,
+        gender,
       })
       onSuccess?.(user)
     } catch (err: unknown) {
@@ -130,6 +132,35 @@ export function RegisterForm({
             disabled={isSubmitting}
             className="h-12 w-full pl-10 pr-4 text-sm sm:text-base rounded-2xl border-border bg-background shadow-xs"
           />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-xs sm:text-sm font-semibold text-foreground">
+          Giới tính
+        </Label>
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { value: 'MALE', label: 'Nam' },
+              { value: 'FEMALE', label: 'Nữ' },
+              { value: 'OTHER', label: 'Khác' },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setGender(option.value)}
+              className={`h-11 rounded-2xl border text-sm font-semibold transition-all cursor-pointer ${
+                gender === option.value
+                  ? 'border-primary bg-primary/10 text-primary shadow-xs'
+                  : 'border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
       </div>
 

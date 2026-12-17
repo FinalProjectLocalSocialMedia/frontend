@@ -52,4 +52,5 @@ export interface RegisterRequest {
   password: string
   fullName: string
   phoneNumber?: string
+  gender?: Gender
 }

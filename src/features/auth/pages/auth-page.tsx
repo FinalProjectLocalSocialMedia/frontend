@@ -59,7 +59,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
             <div className="pt-10">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold backdrop-blur-md">
                 <Sparkles className="size-4 text-amber-300" />
-                Mạng xã hội vị trí địa lý LBSN
+                Mạng xã hội vị trí địa lý 
               </div>
               <h2 className="mt-5 text-3xl font-extrabold leading-tight">
                 Khám phá & kết nối những câu chuyện quanh bạn
@@ -77,7 +77,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                 <MapPin className="size-5" />
               </span>
               <div className="text-xs">
-                <p className="font-bold text-sm">Bản đồ nhiệt lân cận</p>
+                <p className="font-bold text-sm">Bản đồ nhiệt và bảng tin lân cận</p>
                 <p className="text-white/75 mt-0.5">
                   Tìm bài viết và địa điểm theo bán kính GPS tức thì
                 </p>
@@ -89,9 +89,9 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                 <ShieldCheck className="size-5" />
               </span>
               <div className="text-xs">
-                <p className="font-bold text-sm">Bảo mật tối đa</p>
+                <p className="font-bold text-sm">Nắm bắt xu hướng</p>
                 <p className="text-white/75 mt-0.5">
-                  Xác thực HttpOnly Cookie & bảo vệ phiên an toàn
+                  Bắt kịp xu hướng xung quanh với bài viết và chủ đề thịnh hành
                 </p>
               </div>
             </div>
