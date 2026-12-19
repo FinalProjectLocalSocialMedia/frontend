@@ -107,7 +107,7 @@ export function TrendingKeywordsCard({
                   return (
                     <TableRow
                       key={`${item.keyword}-${index}`}
-                      onClick={() => onSelectKeyword?.(item.keyword)}
+                      onClick={() => onSelectKeyword?.(item.keyword.replace(/^#+/, '').trim())}
                       className={cn(
                         'text-xs transition-colors',
                         onSelectKeyword && 'cursor-pointer hover:bg-muted/50',

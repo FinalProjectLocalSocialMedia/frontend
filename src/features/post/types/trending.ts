@@ -17,3 +17,11 @@ export interface TrendingKeywordDto {
   score: number
   locationId?: string | null
 }
+
+export interface SpikeKeywordDto {
+  keyword: string
+  score: number
+  cur: number
+  base: number
+  ratio: number
+}

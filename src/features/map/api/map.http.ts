@@ -6,7 +6,10 @@ import type {
   HeatPointsResponse,
   MapPlace,
   MapSearchQuery,
+  MapViewportQuery,
+  MapViewportResponse,
   PageResponse,
+  PlaceDetailResponse,
   PlaceMarkersQuery,
   PlacePostsQuery,
   PlaceSummary,
@@ -17,19 +20,11 @@ import type {
   TopicMarkersQuery,
   Uuid,
 } from '../lib/types'
-import type { FeedService, MapService, RequestOptions, SearchService } from './map.service'
+import type { MapService, RequestOptions, SearchService } from './map.service'
 
-/**
- * Triển khai HTTP Service cho Map Explore kết nối trực tiếp với API Gateway (Pha P7).
- * Tuân thủ nghiêm ngặt các quy ước:
- * - /map/places, /map/places/{id}/summary, /map/heat-points, /map/topic-markers: location-service
- * - /post/locations/{locationId}/posts: post-service (Pha P4)
- * - /map/search: location-service (Pha P5)
- * - Tự động truyền tham số zoom bắt buộc (zoom: Math.floor(q.zoom))
- */
 export const httpMapService: MapService = {
-  async getPlaceMarkers(q: PlaceMarkersQuery, o?: RequestOptions): Promise<MapPlace[]> {
-    const response = await apiClient.get<MapPlace[]>('/map/places', {
+  async getViewport(q: MapViewportQuery, o?: RequestOptions): Promise<MapViewportResponse> {
+    const response = await apiClient.get<MapViewportResponse>('/map/viewport', {
       params: {
         north: q.bounds.north,
         south: q.bounds.south,
@@ -37,53 +32,51 @@ export const httpMapService: MapService = {
         west: q.bounds.west,
         zoom: Math.floor(q.zoom),
         window: q.window,
-        limit: q.limit,
+        placeLimit: q.placeLimit ?? 60,
+        heatLimit: q.heatLimit ?? 3000,
+        includePlaces: q.includePlaces ?? true,
       },
       signal: o?.signal,
     })
     return response.data
   },
 
-  async getPlaceSummary(placeId: Uuid, o?: RequestOptions): Promise<PlaceSummary> {
-    const response = await apiClient.get<PlaceSummary>(`/map/places/${placeId}/summary`, {
-      signal: o?.signal,
-    })
-    return response.data
-  },
+  // async getPlaceMarkers(q: PlaceMarkersQuery, o?: RequestOptions): Promise<MapPlace[]> {
+  //   const viewport = await this.getViewport(
+  //     {
+  //       bounds: q.bounds,
+  //       zoom: q.zoom,
+  //       window: q.window,
+  //       placeLimit: q.limit,
+  //       heatLimit: 1,
+  //       includePlaces: true,
+  //     },
+  //     o,
+  //   )
+  //   return viewport.places
+  // },
 
-  async getHeatPoints(q: HeatPointsQuery, o?: RequestOptions): Promise<HeatPointsResponse> {
-    const response = await apiClient.get<HeatPointsResponse>('/map/heat-points', {
-      params: {
-        north: q.bounds.north,
-        south: q.bounds.south,
-        east: q.bounds.east,
-        west: q.bounds.west,
-        zoom: Math.floor(q.zoom),
-        window: q.window,
-        limit: q.limit,
-      },
-      signal: o?.signal,
-    })
-    return response.data
-  },
-
-  async getTopicMarkers(q: TopicMarkersQuery, o?: RequestOptions): Promise<TopicMarker[]> {
-    const response = await apiClient.get<TopicMarker[]>('/map/topic-markers', {
-      params: {
-        north: q.bounds.north,
-        south: q.bounds.south,
-        east: q.bounds.east,
-        west: q.bounds.west,
-        zoom: Math.floor(q.zoom),
-        window: q.window,
-        limit: q.limit,
-      },
-      signal: o?.signal,
-    })
-    return response.data
-  },
-
-  async getPlacePosts(q: PlacePostsQuery, o?: RequestOptions): Promise<PageResponse<PostCardData>> {
+  // async getHeatPoints(q: HeatPointsQuery, o?: RequestOptions): Promise<HeatPointsResponse> {
+  //   const viewport = await this.getViewport(
+  //     {
+  //       bounds: q.bounds,
+  //       zoom: q.zoom,
+  //       window: q.window,
+  //       placeLimit: 1,
+  //       heatLimit: q.limit,
+  //       includePlaces: false,
+  //     },
+  //     o,
+  //   )
+  //   return {
+  //     points: viewport.heatPoints,
+  //     maxWeight: viewport.maxWeight,
+  //     totalPosts: viewport.totalPosts,
+  //     window: viewport.window,
+  //     generatedAt: viewport.generatedAt,
+  //   }
+  // },
+  async getPlaceDetail(q: PlacePostsQuery, o?: RequestOptions): Promise<PlaceDetailResponse> {
     let timeParam: string | undefined = undefined
     let dateParam: string | undefined = undefined
 
@@ -95,9 +88,8 @@ export const httpMapService: MapService = {
 
     const cleanTopic = q.topic ? q.topic.replace(/^#/, '').trim() : undefined
 
-    // Đường dẫn theo post-service (FE gọi qua Gateway: /post/locations/{id}/posts)
-    const response = await apiClient.get<PageResponse<PostCardData>>(
-      `/post/locations/${q.placeId}/posts`,
+    const response = await apiClient.get<PlaceDetailResponse>(
+      `/feed/locations/${q.placeId}/posts`,
       {
         params: {
           sort: q.sort,
@@ -106,6 +98,7 @@ export const httpMapService: MapService = {
           date: dateParam,
           page: q.page,
           pageSize: q.pageSize,
+          includeSummary: q.includeSummary ?? true,
         },
         signal: o?.signal,
       },
@@ -113,30 +106,35 @@ export const httpMapService: MapService = {
     return response.data
   },
 
-  // Phương thức dự phòng cho getDensity cũ nếu có nơi nào còn tham chiếu
-  async getDensity(q: DensityQuery, o?: RequestOptions): Promise<DensityResponse> {
-    const heat = await this.getHeatPoints(
-      {
-        bounds: q.bounds,
-        zoom: 14,
-        window: q.window,
-        limit: 1000,
-      },
-      o,
-    )
+  // async getPlacePosts(q: PlacePostsQuery, o?: RequestOptions): Promise<PageResponse<PostCardData>> {
+  //   const detail = await this.getPlaceDetail({ ...q, includeSummary: false }, o)
+  //   return detail.posts
+  // },
 
-    return {
-      resolution: q.resolution,
-      window: q.window,
-      cells: heat.points.map((p) => ({
-        h3Index: '',
-        count: p.weight,
-      })),
-      maxCount: heat.maxWeight,
-      totalPosts: heat.totalPosts,
-      generatedAt: heat.generatedAt,
-    }
-  },
+  // Phương thức dự phòng cho getDensity cũ nếu có nơi nào còn tham chiếu
+  // async getDensity(q: DensityQuery, o?: RequestOptions): Promise<DensityResponse> {
+  //   const heat = await this.getHeatPoints(
+  //     {
+  //       bounds: q.bounds,
+  //       zoom: 14,
+  //       window: q.window,
+  //       limit: 1000,
+  //     },
+  //     o,
+  //   )
+
+  //   return {
+  //     resolution: q.resolution,
+  //     window: q.window,
+  //     cells: heat.points.map((p) => ({
+  //       h3Index: '',
+  //       count: p.weight,
+  //     })),
+  //     maxCount: heat.maxWeight,
+  //     totalPosts: heat.totalPosts,
+  //     generatedAt: heat.generatedAt,
+  //   }
+  // },
 }
 
 export const httpSearchService: SearchService = {
@@ -169,32 +167,28 @@ export const httpSearchService: SearchService = {
   },
 }
 
-/**
- * Triển khai HTTP Service cho Topic Feed trên bản đồ.
- * Khi mở từ marker topic tại một địa điểm (scope.kind === 'place'), tái sử dụng endpoint
- * GET /post/locations/{locationId}/posts với tham số topic.
- */
-export const httpFeedService: FeedService = {
-  async getTopicFeed(q: TopicFeedQuery, o?: RequestOptions): Promise<PageResponse<PostCardData>> {
-    if (q.scope.kind === 'place') {
-      return httpMapService.getPlacePosts(
-        {
-          placeId: q.scope.placeId,
-          topic: q.topic,
-          time: q.time,
-          sort: q.sort,
-          page: q.page,
-          pageSize: q.pageSize,
-        },
-        o,
-      )
-    }
 
-    return {
-      items: [],
-      page: q.page,
-      pageSize: q.pageSize,
-      total: 0,
-    }
-  },
-}
+// export const httpFeedService: FeedService = {
+//   async getTopicFeed(q: TopicFeedQuery, o?: RequestOptions): Promise<PageResponse<PostCardData>> {
+//     if (q.scope.kind === 'place') {
+//       return httpMapService.getPlacePosts(
+//         {
+//           placeId: q.scope.placeId,
+//           topic: q.topic,
+//           time: q.time,
+//           sort: q.sort,
+//           page: q.page,
+//           pageSize: q.pageSize,
+//         },
+//         o,
+//       )
+//     }
+
+//     return {
+//       items: [],
+//       page: q.page,
+//       pageSize: q.pageSize,
+//       total: 0,
+//     }
+//   },
+// }

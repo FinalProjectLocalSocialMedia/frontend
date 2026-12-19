@@ -10,6 +10,8 @@ import { useTrendingPostsQuery, useTrendingKeywordsQuery } from '@/features/post
 import { useQuery } from '@tanstack/react-query'
 import { Spinner } from '@/components/ui/spinner'
 import { useUserLocation } from '@/features/map/hooks/use-user-location'
+import { MAP_CONFIG } from '@/features/map/lib/map-config'
+import type { RadiusKm } from '@/features/map/lib/types'
 import { getPlaceFromGeoPoint, resolveReverseGeocodeAnchor } from '../api/google-map-api'
 import { PostCard } from '../components/post-card'
 import type { PostSearchItem } from '@/features/post/types/post'
@@ -27,9 +29,47 @@ function parseFeedTab(raw: string | null): FeedTab {
   return 'nearby'
 }
 
+const MAP_LAST_VIEW_STORAGE_KEY = 'nearby_map_last_view'
+
+function readSavedRadiusKm(): RadiusKm {
+  if (typeof window === 'undefined') return MAP_CONFIG.DEFAULT_RADIUS_KM
+  try {
+    const raw = localStorage.getItem(MAP_LAST_VIEW_STORAGE_KEY)
+    if (!raw) return MAP_CONFIG.DEFAULT_RADIUS_KM
+    const parsed = JSON.parse(raw) as { radiusKm?: unknown }
+    const val = Number(parsed?.radiusKm) as RadiusKm
+    if (MAP_CONFIG.RADIUS_OPTIONS_KM.includes(val)) {
+      return val
+    }
+  } catch {
+    // ignore malformed localStorage
+  }
+  return MAP_CONFIG.DEFAULT_RADIUS_KM
+}
+
+function saveRadiusKm(nextRadius: RadiusKm) {
+  if (typeof window === 'undefined') return
+  try {
+    const raw = localStorage.getItem(MAP_LAST_VIEW_STORAGE_KEY)
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
+    localStorage.setItem(
+      MAP_LAST_VIEW_STORAGE_KEY,
+      JSON.stringify({ ...parsed, radiusKm: nextRadius }),
+    )
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export default function HomeFeed() {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = parseFeedTab(searchParams.get('tab'))
+  const [radiusKm, setRadiusKm] = useState<RadiusKm>(readSavedRadiusKm)
+
+  const handleRadiusChange = (nextRadius: RadiusKm) => {
+    setRadiusKm(nextRadius)
+    saveRadiusKm(nextRadius)
+  }
 
   const { gpsPosition, isLoadingGps, gpsError, requestGps } = useUserLocation({})
   const geocodeAnchor = resolveReverseGeocodeAnchor(gpsPosition)
@@ -42,11 +82,6 @@ export default function HomeFeed() {
     enabled: !!geocodeAnchor,
     staleTime: Infinity,
   })
-
-  const nearby_map_last_view =
-    typeof window !== 'undefined' ? localStorage.getItem('nearby_map_last_view') : null
-  const radiusKm = nearby_map_last_view ? JSON.parse(nearby_map_last_view).radiusKm : 1
-
 
   const trendingPostsQuery = useTrendingPostsQuery(undefined, activeTab === 'trending')
   const trendingKeywordsQuery = useTrendingKeywordsQuery({ limit: 8 })
@@ -98,6 +133,7 @@ export default function HomeFeed() {
             <NearbyFeed
               gpsPosition={gpsPosition}
               radiusKm={radiusKm}
+              onRadiusChange={handleRadiusChange}
               isLoadingGps={isLoadingGps}
               gpsError={gpsError}
               requestGps={requestGps}
@@ -148,11 +184,12 @@ export default function HomeFeed() {
             )}
 
           {trendingKeywordsQuery.data?.map((item) => {
-            const displayTag = item.keyword.startsWith('#') ? item.keyword : `#${item.keyword}`
+            const cleanKeyword = item.keyword.replace(/^#+/, '').trim()
+            const displayTag = `#${cleanKeyword}`
             return (
               <Link
                 key={item.keyword}
-                to={`/search?q=${encodeURIComponent(item.keyword)}`}
+                to={`/search?q=${encodeURIComponent(cleanKeyword)}`}
                 className="mb-3 block rounded-lg p-2 text-left transition-colors hover:bg-muted/50"
               >
                 <p className="text-sm font-semibold hover:text-primary">{displayTag}</p>
