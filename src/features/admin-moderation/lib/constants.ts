@@ -18,17 +18,32 @@ export const POST_PREVIEW_CHARS = 140
 export const DEFAULT_PAGE_SIZE = 10
 export const PAGE_SIZE_OPTIONS = [10, 20, 50] as const
 
+export const OTHER_REASON_VALUE = 'Lý do khác'
+
+/** Danh sách lý do vi phạm chuẩn dùng chung cho lọc báo cáo & kiểm duyệt chủ động. */
+export const MODERATION_PRESET_REASONS = [
+  'Thông tin sai sự thật, lừa đảo, gian lận',
+  'Thù ghét, lạm dụng hoặc quấy rối',
+  'Phát ngôn mang tính bạo lực',
+  'Nội dung phản cảm hoặc bạo lực',
+  'Mạo danh',
+  'Tự tử hoặc tự làm hại bản thân',
+  'Chủ nghĩa khủng bố hoặc chủ nghĩa cực đoan bạo lực',
+  OTHER_REASON_VALUE,
+] as const
+
 /**
- * Lý do báo cáo. `reports.reason` là text tự do nên đây chỉ là bảng ánh xạ để hiển thị:
+ * Lý do báo cáo. `reports.reason` là text tự do nên đây chỉ là bảng ánh xạ để hiển thị & lọc:
  * chuỗi không có trong bảng được hiển thị nguyên văn.
  */
 export const REPORT_REASONS: Record<string, string> = {
-  SPAM: 'Spam / quảng cáo',
-  HARASSMENT: 'Quấy rối / bắt nạt',
-  HATE_SPEECH: 'Ngôn từ thù ghét',
-  VIOLENCE: 'Bạo lực',
-  SEXUAL_CONTENT: 'Nội dung nhạy cảm',
-  MISINFORMATION: 'Thông tin sai lệch',
-  FAKE_ACCOUNT: 'Tài khoản giả mạo',
-  OTHER: 'Khác',
+  'Thông tin sai sự thật, lừa đảo, gian lận': 'Thông tin sai sự thật, lừa đảo, gian lận',
+  'Thù ghét, lạm dụng hoặc quấy rối': 'Thù ghét, lạm dụng hoặc quấy rối',
+  'Phát ngôn mang tính bạo lực': 'Phát ngôn mang tính bạo lực',
+  'Nội dung phản cảm hoặc bạo lực': 'Nội dung phản cảm hoặc bạo lực',
+  'Mạo danh': 'Mạo danh',
+  'Tự tử hoặc tự làm hại bản thân': 'Tự tử hoặc tự làm hại bản thân',
+  'Chủ nghĩa khủng bố hoặc chủ nghĩa cực đoan bạo lực':
+    'Chủ nghĩa khủng bố hoặc chủ nghĩa cực đoan bạo lực',
+  [OTHER_REASON_VALUE]: OTHER_REASON_VALUE,
 }

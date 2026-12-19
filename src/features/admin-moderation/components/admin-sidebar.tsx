@@ -107,8 +107,6 @@ export function AdminSidebar() {
 
       <SidebarFooter className="border-t border-sidebar-border p-3 group-data-[collapsible=icon]:hidden">
         <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">Hệ thống quản trị</span>
-          <span>v0.1.0 · Bảo mật</span>
         </div>
       </SidebarFooter>
 

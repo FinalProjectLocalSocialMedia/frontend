@@ -12,7 +12,6 @@ import type {
 import type { AccountsService } from './accounts.service'
 
 /**
- * Hiện thực kết nối HTTP thật tới backend Moderation Service cho Tài khoản vi phạm & Xử phạt.
  * OpenAPI endpoints:
  * - GET /api/v1/admin/accounts/flagged
  * - GET /api/v1/admin/users/{id}/sanctions

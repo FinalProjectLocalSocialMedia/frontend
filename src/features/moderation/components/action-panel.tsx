@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Ban,
   CheckCircle2,
+  EyeOff,
   FileText,
   Lock,
   MessageSquareWarning,
@@ -68,6 +69,7 @@ export function ActionPanel({
   const isUserTarget = target.type === 'USER'
 
   const isContentAlreadyRemoved = isContentTarget && target.status === 'REMOVED'
+  const isContentAlreadyHidden = isContentTarget && target.status === 'HIDDEN'
 
   const targetUserStatus = isUserTarget ? target.user.status : target.author.status
   const isUserAlreadyLocked = targetUserStatus === 'LOCKED'
@@ -78,6 +80,19 @@ export function ActionPanel({
   const availableActions = useMemo<ActionConfig[]>(() => {
     if (isContentTarget) {
       return [
+        {
+          id: 'HIDE_CONTENT',
+          label: 'Ẩn nội dung tạm thời',
+          description: 'Nội dung chuyển sang trạng thái Đang ẩn (HIDDEN) và có thể khôi phục sau.',
+          icon: EyeOff,
+          badgeVariant: 'outline',
+          disabled: isContentAlreadyHidden || isContentAlreadyRemoved,
+          disabledReason: isContentAlreadyRemoved
+            ? 'Nội dung này đã bị gỡ trước đó'
+            : isContentAlreadyHidden
+              ? 'Nội dung này hiện đang ở trạng thái ẩn'
+              : undefined,
+        },
         {
           id: 'REMOVE_CONTENT',
           label: 'Gỡ bỏ nội dung',
@@ -162,13 +177,30 @@ export function ActionPanel({
     }
 
     return []
-  }, [isContentTarget, isUserTarget, isContentAlreadyRemoved, isUserAlreadyLocked, isTargetStaff])
+  }, [
+    isContentTarget,
+    isUserTarget,
+    isContentAlreadyHidden,
+    isContentAlreadyRemoved,
+    isUserAlreadyLocked,
+    isTargetStaff,
+  ])
 
-  // Quản lý toggle hành động với luật loại trừ lẫn nhau giữa REJECT và các vi phạm
+  // Quản lý toggle hành động: REJECT loại trừ mọi hành động khác; HIDE_CONTENT và REMOVE_CONTENT loại trừ lẫn nhau
   const handleToggleAction = (actionId: ModerationAction, checked: boolean) => {
     if (checked) {
       if (actionId === 'REJECT') {
         setSelectedActions(['REJECT'])
+      } else if (actionId === 'HIDE_CONTENT') {
+        setSelectedActions((prev) => [
+          ...prev.filter((a) => a !== 'REJECT' && a !== 'REMOVE_CONTENT'),
+          actionId,
+        ])
+      } else if (actionId === 'REMOVE_CONTENT') {
+        setSelectedActions((prev) => [
+          ...prev.filter((a) => a !== 'REJECT' && a !== 'HIDE_CONTENT'),
+          actionId,
+        ])
       } else {
         setSelectedActions((prev) => [...prev.filter((a) => a !== 'REJECT'), actionId])
       }

@@ -1,4 +1,4 @@
-import { adminHttp } from '@/features/admin-moderation/api/http-client'
+import { moderationHttp } from '@/features/admin-moderation/api/http-client'
 import type {
   Paginated,
   ReportDetail,
@@ -9,11 +9,11 @@ import type {
 import type { ReportListParams, ReportsService } from './reports.service'
 
 /**
- * Hiện thực kết nối HTTP thật tới backend Moderation Service (OpenAPI: /api/v1/admin/reports).
+ * Hiện thực kết nối HTTP thật tới backend Moderation Service (OpenAPI: /api/v1/moderation/reports).
  */
 export const httpReportsService: ReportsService = {
   list(params?: ReportListParams, opts?) {
-    return adminHttp
+    return moderationHttp
       .get<Paginated<ReportListItem>>('/reports', {
         params,
         signal: opts?.signal,
@@ -22,7 +22,7 @@ export const httpReportsService: ReportsService = {
   },
 
   summary(opts?) {
-    return adminHttp
+    return moderationHttp
       .get<ReportSummary>('/reports/summary', {
         signal: opts?.signal,
       })
@@ -30,7 +30,7 @@ export const httpReportsService: ReportsService = {
   },
 
   get(id, opts?) {
-    return adminHttp
+    return moderationHttp
       .get<ReportDetail>(`/reports/${id}`, {
         signal: opts?.signal,
       })
@@ -38,7 +38,7 @@ export const httpReportsService: ReportsService = {
   },
 
   resolve(id, input, opts?) {
-    return adminHttp
+    return moderationHttp
       .post<ResolveReportResult>(`/reports/${id}/resolve`, input, {
         signal: opts?.signal,
       })

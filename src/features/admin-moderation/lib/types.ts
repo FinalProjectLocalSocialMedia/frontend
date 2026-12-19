@@ -28,17 +28,28 @@ export type NotificationType =
   | 'ACCOUNT_LOCKED' // thông báo cho người dùng (S4)
   | 'REPORT_CREATED' // thông báo cho staff khi có báo cáo mới (S4)
 export type InteractionType = 'VIEW' | 'LIKE' | 'COMMENT' | 'SHARE' | 'SAVE' // interaction_types.name (seed)
-export type PostStatus = 'ACTIVE' | 'REMOVED' // posts.status / comments.status (S5, S6)
+export type PostStatus = 'ACTIVE' | 'HIDDEN' | 'REMOVED' // posts.status / comments.status (S5, S6)
 
 // ===== Địa lý =====
 // DB: geography(Point,4326), WKT là POINT(lng lat). DTO luôn trả tên trường rõ ràng để khỏi nhầm thứ tự.
 export type GeoPoint = { latitude: number; longitude: number }
 
 // ===== Tham chiếu nhẹ =====
-export type UserRef = { id: Uuid; displayName: string; avatarUrl?: string } // normal_users.full_name / avatar_url
+export type UserRef = { id: Uuid; displayName: string; email?: string; avatarUrl?: string; status?: UserStatus } // normal_users.full_name / avatar_url
 /** admin/moderator không có tên hiển thị → dùng email (D13). */
 export type StaffRef = { id: Uuid; email: string; role: StaffRole }
 export type Paginated<T> = { items: T[]; page: number; pageSize: number; total: number }
+
+export type StaffActivityStats = {
+  reportsResolved: number
+  reportsRejected: number
+  accountsLocked: number
+  accountsWarned: number
+  postsRemoved: number
+  postsHidden: number
+  commentsRemoved: number
+  commentsHidden: number
+}
 
 // ===== Người dùng (users + bảng con) =====
 export type AdminUserListItem = {
@@ -54,6 +65,7 @@ export type AdminUserListItem = {
   avatarUrl?: string // normal_users.avatar_url
   moderator?: { grantedAt: IsoDateTime; grantedByAdminId: Uuid } // moderators.granted_at / granted_admin_id
   stats?: { posts: number; reportsAgainst: number; warnings: number } // tổng hợp phía backend (S3)
+  staffStats?: StaffActivityStats // chỉ số hoạt động kiểm duyệt cho ADMIN / MODERATOR
 }
 
 export type SanctionType = 'WARN' | 'LOCK' // account_sanctions.type (S3)
@@ -77,40 +89,45 @@ export type LockInfo = {
   lockedAt: IsoDateTime
   lockedBy: StaffRef
 }
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 export type AdminUserDetail = AdminUserListItem & {
   profile?: {
     // normal_users.*
     bio: string
     dateOfBirth?: string
-    gender: number
+    gender: Gender
   }
   lock?: LockInfo // có khi status = 'LOCKED'
   sanctions?: SanctionRecord[] // lịch sử cảnh báo/khoá (mới nhất trước)
 }
 export type CreateUserInput =
   | {
-      role: 'NORMAL_USER'
-      email: string
-      password: string
-      phoneNumber: string
-      profile: {
-        fullName: string
-        avatarUrl?: string
-        bio?: string
-        dateOfBirth: string
-        gender: number
-      }
+    role: 'NORMAL_USER'
+    email: string
+    password: string
+    phoneNumber: string
+    profile: {
+      fullName: string
+      avatarUrl?: string
+      bio?: string
+      dateOfBirth: string
+      gender: Gender
     }
+  }
   | { role: 'MODERATOR'; email: string; password: string; phoneNumber: string } // S11: không có permission level
   | { role: 'ADMIN'; email: string; password: string; phoneNumber: string }
 export type UpdateUserInput = Partial<{
   email: string
   phoneNumber: string
-  profile: { fullName: string; avatarUrl: string; bio: string; dateOfBirth: string; gender: number }
+  profile: { fullName: string; avatarUrl: string; bio: string; dateOfBirth: string; gender: Gender }
 }>
-export type LockUserInput = { reason: string } // bắt buộc; không có hạn (D8)
+export type EvidenceAttachment = {
+  evidenceType?: 'POST' | 'COMMENT'
+  evidenceId?: Uuid
+}
+export type LockUserInput = { reason: string } & EvidenceAttachment // bắt buộc; không có hạn (D8)
 export type UnlockUserInput = { note?: string }
-export type WarnUserInput = { message: string } // ≤ 255 (notifications.content)
+export type WarnUserInput = { message: string } & EvidenceAttachment // ≤ 255 (notifications.content)
 
 export type UserListParams = {
   q?: string
@@ -122,7 +139,7 @@ export type UserListParams = {
   pageSize?: number
 }
 
-// ===== Tài khoản vi phạm (Flagged Accounts - Pha 4) =====
+// ===== Người dùng bị báo cáo (Flagged Accounts - Pha 4) =====
 export type FlaggedAccount = {
   user: UserRef & { status: UserStatus; role?: Role; email?: string }
   pendingReports: number
@@ -209,6 +226,7 @@ export type ReportSummary = {
 }
 
 export type ModerationAction =
+  | 'HIDE_CONTENT'
   | 'REMOVE_CONTENT'
   | 'WARN_USER'
   | 'LOCK_USER' // báo cáo USER
@@ -232,7 +250,11 @@ export type AuditAction =
   | 'REPORT_RESOLVED'
   | 'REPORT_REJECTED'
   | 'POST_REMOVED'
+  | 'POST_HIDDEN'
+  | 'POST_RESTORED'
   | 'COMMENT_REMOVED'
+  | 'COMMENT_HIDDEN'
+  | 'COMMENT_RESTORED'
   | 'USER_WARNED'
   | 'USER_LOCKED'
   | 'USER_UNLOCKED'
@@ -289,11 +311,16 @@ export type PostStatsOverview = {
   newPosts: PostStatsOverviewNewPosts
   growthPct: number
   activeAuthors: number
+  totalViews?: number
+  viewsInRange?: number
+  viewsToday?: number
+  viewsGrowthPct?: number
 }
 
 export type PostsTimePoint = {
   date: string
   count: number
+  viewsCount?: number
 }
 
 export type PostStats = {
@@ -328,3 +355,109 @@ export type TrendingPost = {
 }
 
 export type InteractionWeight = { name: InteractionType; weight: number }
+
+// ===== Quản lý & Kiểm duyệt Nội dung chủ động (Admin Content) =====
+export type ReportCounts = {
+  pendingCount: number
+  totalCount: number
+}
+
+export type ContentMediaItem = {
+  url: string
+  type?: string
+  thumbnailUrl?: string
+}
+
+export type AdminPostListItem = {
+  id: Uuid
+  content: string
+  status: PostStatus
+  hasMedia: boolean
+  mediaCount: number
+  sharedPost: boolean
+  locationName: string
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime
+  author: UserRef
+  counts: TrendingPostCounts
+  reports: ReportCounts
+}
+
+export type AdminPostDetail = {
+  id: Uuid
+  content: string
+  status: PostStatus
+  media: ContentMediaItem[]
+  sharedPostId?: Uuid
+  sharedPost?: {
+    id: Uuid
+    content: string
+    status: PostStatus
+    author: UserRef
+    createdAt: IsoDateTime
+  }
+  locationName: string
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime
+  author: UserRef
+  counts: TrendingPostCounts
+  reports: ReportCounts
+}
+
+export type AdminCommentItem = {
+  id: Uuid
+  postId: Uuid
+  parentCommentId?: Uuid
+  content: string
+  media: ContentMediaItem[]
+  status: PostStatus
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime
+  author: UserRef
+  likesCount: number
+  repliesCount: number
+  reports: ReportCounts
+}
+
+export type ContentActionResponse = {
+  targetType: ReportTargetType
+  targetId: Uuid
+  previousStatus: PostStatus
+  currentStatus: PostStatus
+  auditLogId: Uuid
+  actedAt: IsoDateTime
+}
+
+export type AdminPostListParams = {
+  q?: string
+  status?: PostStatus
+  from?: string
+  to?: string
+  hasPendingReports?: boolean
+  authorId?: string
+  sort?: string
+  page?: number
+  pageSize?: number
+}
+
+export type AdminCommentListParams = {
+  status?: PostStatus
+  hasPendingReports?: boolean
+  q?: string
+  page?: number
+  pageSize?: number
+}
+
+export type TrendingKeywordItem = {
+  keyword: string
+  score: number
+  locationId?: Uuid
+}
+
+export type SpikeKeywordItem = {
+  keyword: string
+  score: number
+  cur: number
+  base: number
+  ratio: number
+}

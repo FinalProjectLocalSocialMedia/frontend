@@ -12,9 +12,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
-import { TEXT_MAX_LENGTH } from '../lib/constants'
+import { OTHER_REASON_VALUE, TEXT_MAX_LENGTH } from '../lib/constants'
 
 type ReasonDialogProps = {
   open: boolean
@@ -28,6 +35,10 @@ type ReasonDialogProps = {
   requireReason?: boolean
   maxLength?: number
   variant?: 'default' | 'destructive'
+  /** Danh sách lý do có sẵn (dropdown). Khi truyền vào, chọn lý do khác mới bắt buộc gõ chi tiết. */
+  presetReasons?: readonly string[]
+  /** Chú thích nhỏ hiển thị bên dưới ô nhập (vd: gửi thông báo cho người dùng & lưu Audit Log). */
+  helperNote?: string
   onSubmit: (reason: string) => Promise<void> | void
 }
 
@@ -41,13 +52,21 @@ function ReasonFormInner({
   requireReason = true,
   maxLength = TEXT_MAX_LENGTH,
   variant = 'default',
+  presetReasons,
+  helperNote,
   onSubmit,
   onClose,
 }: Omit<ReasonDialogProps, 'open' | 'onOpenChange'> & { onClose: () => void }) {
   const [submitting, setSubmitting] = useState(false)
+  const hasPresets = Boolean(presetReasons && presetReasons.length > 0)
+  const [selectedPreset, setSelectedPreset] = useState<string>(
+    hasPresets ? presetReasons![0] : '',
+  )
+  const isOtherSelected = !hasPresets || selectedPreset === OTHER_REASON_VALUE
+  const detailRequired = requireReason && isOtherSelected
 
   const schema = z.object({
-    reason: requireReason
+    reason: detailRequired
       ? z.string().trim().min(1, 'Vui lòng nhập lý do').max(maxLength, `Tối đa ${maxLength} ký tự`)
       : z.string().trim().max(maxLength, `Tối đa ${maxLength} ký tự`),
   })
@@ -64,14 +83,26 @@ function ReasonFormInner({
     defaultValues: { reason: '' },
   })
 
-  // Dùng useWatch theo quy ước React Compiler (mục 9.4)
   const currentReason = useWatch({ control, name: 'reason' }) || ''
   const currentCount = currentReason.length
 
+  const presetItems = hasPresets
+    ? Object.fromEntries(presetReasons!.map((r) => [r, r]))
+    : undefined
+
   const onFormSubmit = async (data: FormValues) => {
+    const trimmedDetail = data.reason.trim()
+    let finalReason = trimmedDetail
+    if (hasPresets && selectedPreset && selectedPreset !== OTHER_REASON_VALUE) {
+      finalReason = trimmedDetail ? `${selectedPreset}: ${trimmedDetail}` : selectedPreset
+    }
+    if (finalReason.length > maxLength) {
+      finalReason = finalReason.slice(0, maxLength)
+    }
+
     try {
       setSubmitting(true)
-      await onSubmit(data.reason)
+      await onSubmit(finalReason)
       onClose()
     } finally {
       setSubmitting(false)
@@ -86,9 +117,38 @@ function ReasonFormInner({
       </DialogHeader>
 
       <FieldGroup>
+        {hasPresets && presetReasons && (
+          <Field>
+            <FieldLabel>Lý do vi phạm</FieldLabel>
+            <Select
+              value={selectedPreset}
+              onValueChange={(val) => setSelectedPreset(val ?? presetReasons[0])}
+              items={presetItems}
+              disabled={submitting}
+            >
+              <SelectTrigger className="w-full text-xs">
+                <SelectValue placeholder="Chọn lý do vi phạm..." />
+              </SelectTrigger>
+              <SelectContent>
+                {presetReasons.map((item) => (
+                  <SelectItem key={item} value={item} className="text-xs">
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+
         <Field>
           <div className="flex items-center justify-between">
-            <FieldLabel>{label}</FieldLabel>
+            <FieldLabel>
+              {hasPresets
+                ? isOtherSelected
+                  ? 'Nhập lý do cụ thể (bắt buộc)'
+                  : 'Ghi chú / chi tiết bổ sung (tuỳ chọn)'
+                : label}
+            </FieldLabel>
             <span
               className={`text-xs ${
                 currentCount > maxLength
@@ -101,12 +161,17 @@ function ReasonFormInner({
           </div>
           <Textarea
             {...register('reason')}
-            placeholder={placeholder}
+            placeholder={
+              hasPresets && !isOtherSelected
+                ? 'Nhập thêm chi tiết nếu cần (không bắt buộc)...'
+                : placeholder
+            }
             rows={4}
             disabled={submitting}
             className="resize-none"
           />
           {errors.reason?.message && <FieldError errors={[{ message: errors.reason.message }]} />}
+          {helperNote && <p className="text-[11px] text-muted-foreground pt-1">{helperNote}</p>}
         </Field>
       </FieldGroup>
 
@@ -124,8 +189,8 @@ function ReasonFormInner({
 }
 
 /**
- * Hộp thoại nhập lý do hoặc ghi chú (cho Khoá tài khoản, Gỡ bài, Cảnh báo, Bác bỏ báo cáo,...).
- * Giới hạn tối đa 255 ký tự (hoặc maxLength tuỳ chọn). Reset form sạch mỗi lần mở lại.
+ * Hộp thoại nhập lý do hoặc ghi chú (cho Khoá tài khoản, Gỡ/Ẩn/Khôi phục nội dung, Cảnh báo,...).
+ * Hỗ trợ chọn nhanh từ danh sách lý do có sẵn + "Lý do khác". Reset form sạch mỗi lần mở lại.
  */
 export function ReasonDialog({ open, onOpenChange, ...props }: ReasonDialogProps) {
   return (

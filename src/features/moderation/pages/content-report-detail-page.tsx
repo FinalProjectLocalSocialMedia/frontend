@@ -350,11 +350,10 @@ export function ContentReportDetailPage() {
               </p>
               <p>
                 • <strong>Cảnh báo trước khi khoá:</strong> Ưu tiên cảnh báo vi phạm lần đầu trừ
-                trường hợp nghiêm trọng liên quan đến bạo lực, khiêu dâm trẻ em hoặc lừa đảo.
+                trường hợp nghiêm trọng liên quan đến bạo lực, khủng bố trẻ em hoặc lừa đảo.
               </p>
               <p>
-                • <strong>Quy định gộp:</strong> Xử lý một báo cáo sẽ tự động kết luận các báo cáo
-                tương tự cùng đối tượng để tránh trùng lặp công việc.
+                • <strong>Quy định gộp:</strong> Có thể xem xét các báo cáo liên quan đến cùng 1 đối tượng và chọn xử lý đồng thời các báo cáo đó để tránh duyệt trùng báo cáo
               </p>
             </CardContent>
           </Card>

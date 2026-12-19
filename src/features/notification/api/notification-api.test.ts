@@ -73,22 +73,26 @@ describe('notification-api', () => {
   })
 
   describe('markRead', () => {
-    it('sends PATCH request to mark a notification as read', async () => {
-      const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValueOnce({ data: null })
+    it('sends PATCH request to mark a notification as read and returns unread count', async () => {
+      const mockData = { unreadCount: 2 }
+      const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValueOnce({ data: mockData })
 
-      await markRead('notif-123')
+      const result = await markRead('notif-123')
 
       expect(patchSpy).toHaveBeenCalledWith('/notification/notifications/notif-123/read')
+      expect(result).toEqual(mockData)
     })
   })
 
   describe('markAllRead', () => {
-    it('sends POST request to mark all notifications as read', async () => {
-      const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({ data: null })
+    it('sends POST request to mark all notifications as read and returns unread count', async () => {
+      const mockData = { unreadCount: 0 }
+      const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({ data: mockData })
 
-      await markAllRead()
+      const result = await markAllRead()
 
       expect(postSpy).toHaveBeenCalledWith('/notification/notifications/read-all')
+      expect(result).toEqual(mockData)
     })
   })
 

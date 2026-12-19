@@ -41,7 +41,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       },
       {
         to: 'accounts',
-        label: 'Tài khoản vi phạm',
+        label: 'Tài khoản bị báo cáo',
         icon: UserX,
         permission: 'accounts.read.flagged',
       },
@@ -85,7 +85,7 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   reports: 'Báo cáo',
   content: 'Nội dung',
   users: 'Người dùng',
-  accounts: 'Tài khoản vi phạm',
+  accounts: 'Tài khoản bị báo cáo',
   dashboard: 'Tổng quan',
   locations: 'Địa điểm',
   heatmap: 'Bản đồ nhiệt',

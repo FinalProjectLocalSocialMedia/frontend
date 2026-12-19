@@ -69,7 +69,7 @@ export function AdminHeader() {
       </div>
 
       <div className="flex items-center gap-2">
-        <NotificationBell />
+        {/* <NotificationBell /> */}
         <AdminThemeToggle />
         <Separator orientation="vertical" className="h-4" />
         <UserMenu />
