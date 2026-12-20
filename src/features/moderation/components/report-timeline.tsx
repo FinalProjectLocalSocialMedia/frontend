@@ -117,18 +117,8 @@ const MODERATION_ACTION_LABELS: Record<
     variant: 'outline',
     icon: AlertTriangle,
   },
-  WARN_OWNER: {
-    label: 'Cảnh báo',
-    variant: 'outline',
-    icon: AlertTriangle,
-  },
   LOCK_USER: {
-    label: 'Khoá tài khoản',
-    variant: 'destructive',
-    icon: Lock,
-  },
-  LOCK_OWNER: {
-    label: 'Khoá tài khoản',
+    label: 'Khoá tài khoản người dùng',
     variant: 'destructive',
     icon: Lock,
   },
