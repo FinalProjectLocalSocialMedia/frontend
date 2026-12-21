@@ -1,13 +1,12 @@
 import { useEffect, useMemo } from 'react'
 import { AdvancedMarker, useMap } from '@vis.gl/react-google-maps'
-import { latLngToPixel, padBounds, pixelToLatLng } from '@/components/map/geo'
-import { usePlaceMarkersQuery } from '../api/map.queries'
+import { latLngToPixel, pixelToLatLng } from '@/components/map/geo'
 import { MAP_CONFIG } from '../lib/map-config'
-import type { GeoPoint, MapPlace, MapViewState, StatsWindow } from '../lib/types'
+import type { GeoPoint, MapPlace, MapViewState } from '../lib/types'
 
 export type PlaceMarkersProps = {
   viewport: MapViewState | null
-  statsWindow: StatsWindow
+  places?: MapPlace[]
   onSelectPlace: (placeId: string) => void
   onPlacesLoaded?: (places: MapPlace[]) => void
 }
@@ -226,49 +225,28 @@ function computeDynamicClusters(places: MapPlace[], zoom: number): ClusterOrMark
  * - Khi click vào cụm (cluster), tự động phóng to để tách thành các marker riêng;
  *   khi click vào marker đơn lẻ, mở ngay PlaceDetailModal (?place=<id>)
  */
-export function PlaceMarkers({ viewport, statsWindow, onSelectPlace, onPlacesLoaded }: PlaceMarkersProps) {
+export function PlaceMarkers({
+  viewport,
+  places,
+  onSelectPlace,
+  onPlacesLoaded,
+}: PlaceMarkersProps) {
   const map = useMap()
   const currentZoom = viewport?.zoom ?? 0
-  const isHotspotZoom = currentZoom >= MAP_CONFIG.HOTSPOT_DOT_MIN_ZOOM && currentZoom < MAP_CONFIG.PLACE_MARKER_MIN_ZOOM
-  const isPillZoom = currentZoom >= MAP_CONFIG.PLACE_MARKER_MIN_ZOOM
-  const isZoomEligible = Boolean(viewport && (isHotspotZoom || isPillZoom))
-
-  // Đệm thêm 25% bounds và làm tròn để cache TanStack Query ổn định
-  const queryBounds = useMemo(() => {
-    if (!viewport || !isZoomEligible) return null
-    const padded = padBounds(viewport.bounds, MAP_CONFIG.VIEWPORT_PADDING)
-    return {
-      north: Number(padded.north.toFixed(3)),
-      south: Number(padded.south.toFixed(3)),
-      east: Number(padded.east.toFixed(3)),
-      west: Number(padded.west.toFixed(3)),
-    }
-  }, [viewport, isZoomEligible])
-
-  const queryLimit = isHotspotZoom ? MAP_CONFIG.HOTSPOT_DOT_LIMIT : MAP_CONFIG.MAX_PLACE_MARKERS
-
-  const { data: rawPlaces } = usePlaceMarkersQuery(
-    {
-      bounds: queryBounds ?? { north: 0, south: 0, east: 0, west: 0 },
-      zoom: Math.floor(currentZoom),
-      limit: queryLimit,
-      window: statsWindow,
-    },
-    Boolean(queryBounds),
-  )
+  const isZoomEligible = Boolean(viewport && currentZoom >= MAP_CONFIG.HOTSPOT_DOT_MIN_ZOOM)
 
   // Báo danh sách marker đã tải lên component cha (ExplorePage)
   useEffect(() => {
-    if (rawPlaces && onPlacesLoaded) {
-      onPlacesLoaded(rawPlaces)
+    if (places && onPlacesLoaded) {
+      onPlacesLoaded(places)
     }
-  }, [rawPlaces, onPlacesLoaded])
+  }, [places, onPlacesLoaded])
 
   // Tính toán danh sách marker / cluster động theo mức zoom hiện tại
   const visibleItems = useMemo(() => {
-    if (!rawPlaces || rawPlaces.length === 0 || !viewport) return []
-    return computeDynamicClusters(rawPlaces, viewport.zoom)
-  }, [rawPlaces, viewport?.zoom])
+    if (!places || places.length === 0 || !viewport) return []
+    return computeDynamicClusters(places, viewport.zoom)
+  }, [places, viewport?.zoom])
 
   if (!isZoomEligible || visibleItems.length === 0) {
     return null

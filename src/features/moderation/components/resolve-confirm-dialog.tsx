@@ -36,6 +36,7 @@ type ResolveConfirmDialogProps = {
 }
 
 const ACTION_LABELS: Record<ModerationAction, string> = {
+  HIDE_CONTENT: 'Ẩn nội dung tạm thời',
   REMOVE_CONTENT: 'Gỡ bỏ nội dung vi phạm',
   WARN_USER: 'Gửi cảnh báo người dùng',
   LOCK_USER: 'Khoá tài khoản người dùng',

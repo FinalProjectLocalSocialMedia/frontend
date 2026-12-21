@@ -41,6 +41,7 @@ import { WarnDialog } from '@/features/admin-moderation/components/warn-dialog'
 import { formatDateTime } from '@/features/admin-moderation/lib/formatters'
 import { initialsOf } from '@/features/admin-moderation/lib/labels'
 import type {
+  EvidenceAttachment,
   FlaggedAccount,
   LockInfo,
   UserRef,
@@ -108,12 +109,12 @@ export function FlaggedAccountsPage() {
   }
 
   // Hành động cảnh báo
-  const handleWarnConfirm = async (message: string) => {
+  const handleWarnConfirm = async (message: string, evidence?: EvidenceAttachment) => {
     if (!warnTarget) return
     try {
       await warnMutation.mutateAsync({
         userId: warnTarget.id,
-        input: { message },
+        input: { message, ...evidence },
       })
       toast.success(`Đã gửi cảnh báo tới ${warnTarget.displayName}`)
     } catch (err: unknown) {
@@ -123,12 +124,12 @@ export function FlaggedAccountsPage() {
   }
 
   // Hành động khoá
-  const handleLockConfirm = async (reason: string) => {
+  const handleLockConfirm = async (reason: string, evidence?: EvidenceAttachment) => {
     if (!lockTarget) return
     try {
       await lockMutation.mutateAsync({
         userId: lockTarget.id,
-        input: { reason },
+        input: { reason, ...evidence },
       })
       toast.success(`Đã khoá tài khoản của ${lockTarget.displayName}`)
     } catch (err: unknown) {
@@ -226,7 +227,7 @@ export function FlaggedAccountsPage() {
     },
     {
       id: 'pendingReports',
-      header: 'Chờ duyệt',
+      header: 'Chờ xử lý',
       sortable: true,
       align: 'center',
       className: 'w-[100px]',
@@ -365,7 +366,7 @@ export function FlaggedAccountsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Tài khoản vi phạm"
+        title="Người dùng bị báo cáo"
         description="Theo dõi danh sách người dùng bị tố cáo, quản lý hồ sơ xử phạt và thực hiện chế tài trực tiếp."
         actions={
           <Button
@@ -390,7 +391,7 @@ export function FlaggedAccountsPage() {
       >
         <TabsList className="bg-muted/60">
           <TabsTrigger value="ALL" className="cursor-pointer">
-            Tất cả tài khoản
+            Tất cả người dùng
           </TabsTrigger>
           <TabsTrigger value="ACTIVE" className="cursor-pointer">
             Đang hoạt động
@@ -429,7 +430,7 @@ export function FlaggedAccountsPage() {
               setSort({ field, direction })
             }}
             items={{
-              'pendingReports:desc': 'Nhiều báo cáo chờ duyệt nhất',
+              'pendingReports:desc': 'Nhiều báo cáo chờ xử lý nhất',
               'warnings:desc': 'Nhiều cảnh báo nhất',
               'totalReports:desc': 'Tổng số báo cáo nhiều nhất',
               'lastActivityAt:desc': 'Hoạt động gần đây nhất',
@@ -439,7 +440,7 @@ export function FlaggedAccountsPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="pendingReports:desc">Nhiều báo cáo chờ duyệt nhất</SelectItem>
+              <SelectItem value="pendingReports:desc">Nhiều báo cáo chờ xử lý nhất</SelectItem>
               <SelectItem value="warnings:desc">Nhiều cảnh báo nhất</SelectItem>
               <SelectItem value="totalReports:desc">Tổng số báo cáo nhiều nhất</SelectItem>
               <SelectItem value="lastActivityAt:desc">Hoạt động gần đây nhất</SelectItem>
@@ -448,7 +449,7 @@ export function FlaggedAccountsPage() {
         </div>
       </div>
 
-      {/* Bảng danh sách tài khoản vi phạm */}
+      {/* Bảng danh sách Người dùng bị báo cáo */}
       <DataTable<FlaggedAccount>
         columns={columns}
         data={flaggedData?.items ?? []}
@@ -462,7 +463,7 @@ export function FlaggedAccountsPage() {
         onPageSizeChange={setPageSize}
         sort={sort}
         onSortChange={setSort}
-        emptyTitle="Không có tài khoản vi phạm nào"
+        emptyTitle="Không có Người dùng bị báo cáo nào"
         emptyDescription="Không tìm thấy người dùng nào có báo cáo đang chờ xử lý hoặc có tiền sử bị cảnh báo, khoá trong hệ thống."
       />
 

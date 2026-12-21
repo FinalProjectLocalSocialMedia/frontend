@@ -2,16 +2,14 @@ import {
   Activity,
   ArrowRight,
   FileText,
-  Flame,
-  Hash,
-  MapPin,
   RefreshCw,
   ShieldAlert,
   Sparkles,
   Users,
   UserX,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,10 +18,14 @@ import { usePendingReportCount } from '@/features/admin-moderation/api/shell.que
 import { useAuth } from '@/features/admin-moderation/auth/auth-context'
 import { PageHeader } from '@/features/admin-moderation/components/page-header'
 import { cn } from '@/lib/utils'
-import { usePostStats, useTrendingHashtags, useTrendingPosts } from '../api/stats.queries'
+import { contentKeys } from '../api/content.queries'
+import { usePostStats, useTrendingPosts } from '../api/stats.queries'
 import { ContentStatsChart } from '../components/content-stats-chart'
+import { TrendingKeywordsCard } from '../components/trending-keywords-card'
 
 export function DashboardPage() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
   const {
     data: postStats,
@@ -31,11 +33,6 @@ export function DashboardPage() {
     refetch: refetchStats,
     isFetching: isStatsFetching,
   } = usePostStats('7d')
-  const {
-    data: trendingHashtags,
-    isLoading: isHashtagsLoading,
-    refetch: refetchHashtags,
-  } = useTrendingHashtags('7d', 5)
   const {
     data: trendingPosts,
     isLoading: isPostsLoading,
@@ -45,8 +42,8 @@ export function DashboardPage() {
 
   const handleRefresh = () => {
     refetchStats()
-    refetchHashtags()
     refetchPosts()
+    queryClient.invalidateQueries({ queryKey: contentKeys.all })
   }
 
   const overview = postStats?.overview
@@ -67,7 +64,7 @@ export function DashboardPage() {
           </div>
           <PageHeader
             title={`Chào mừng trở lại, ${user?.email.split('@')[0] || 'Quản trị viên'}`}
-            description="Tổng quan tình hình hoạt động nền tảng mạng xã hội theo vị trí (LBSN)."
+            description="Tổng quan tình hình hoạt động nền tảng mạng xã hội Nearby."
           />
         </div>
 
@@ -86,7 +83,7 @@ export function DashboardPage() {
       </div>
 
       {/* Action Shortcuts */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Link
           to="/admin/reports"
           className="group p-3 rounded-xl border bg-card hover:bg-accent/40 hover:border-primary/40 transition-all flex flex-col justify-between"
@@ -115,7 +112,7 @@ export function DashboardPage() {
             <UserX className="size-4" />
           </div>
           <span className="text-xs font-semibold text-foreground group-hover:text-primary">
-            Tài khoản vi phạm
+            Người dùng bị báo cáo
           </span>
           <span className="text-[10px] text-muted-foreground">Cảnh báo & khoá</span>
         </Link>
@@ -146,7 +143,7 @@ export function DashboardPage() {
           <span className="text-[10px] text-muted-foreground">Quản lý tài khoản</span>
         </Link>
 
-        <Link
+        {/* <Link
           to="/admin/locations"
           className="group p-3 rounded-xl border bg-card hover:bg-accent/40 hover:border-primary/40 transition-all flex flex-col justify-between"
         >
@@ -157,9 +154,9 @@ export function DashboardPage() {
             Địa điểm
           </span>
           <span className="text-[10px] text-muted-foreground">Toạ độ & danh mục</span>
-        </Link>
+        </Link> */}
 
-        <Link
+        {/* <Link
           to="/admin/heatmap"
           className="group p-3 rounded-xl border bg-card hover:bg-accent/40 hover:border-primary/40 transition-all flex flex-col justify-between"
         >
@@ -170,7 +167,7 @@ export function DashboardPage() {
             Bản đồ nhiệt
           </span>
           <span className="text-[10px] text-muted-foreground">Mật độ vùng H3</span>
-        </Link>
+        </Link> */}
       </div>
 
       {/* KPI Stats */}
@@ -255,47 +252,14 @@ export function DashboardPage() {
         </div>
 
         <div className="space-y-6 lg:col-span-1">
-          {/* Top Hashtags Mini Card */}
-          <Card>
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                  <Hash className="size-3.5 text-primary" />
-                  Hashtag nổi bật
-                </CardTitle>
-                <CardDescription className="text-[11px]">Top chủ đề trong tuần</CardDescription>
-              </div>
-              <Link
-                to="/admin/content"
-                className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'text-[11px] h-7')}
-              >
-                Xem tất cả <ArrowRight className="size-3 ml-1" />
-              </Link>
-            </CardHeader>
-
-            <CardContent className="space-y-2">
-              {isHashtagsLoading ? (
-                [...Array(4)].map((_, i) => <Skeleton key={i} className="h-6 w-full" />)
-              ) : trendingHashtags && trendingHashtags.length > 0 ? (
-                trendingHashtags.map((h, idx) => (
-                  <div
-                    key={h.hashtagId}
-                    className="flex items-center justify-between text-xs py-1 border-b last:border-b-0"
-                  >
-                    <span className="font-medium text-foreground">
-                      <span className="text-muted-foreground mr-1.5 font-mono">#{idx + 1}</span>#
-                      {h.name}
-                    </span>
-                    <span className="font-mono text-muted-foreground text-[11px]">
-                      {h.postCount} bài
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-xs text-muted-foreground text-center py-4">Chưa có hashtag</p>
-              )}
-            </CardContent>
-          </Card>
+          {/* Những từ khoá thịnh hành (tái sử dụng từ phân hệ Nội dung) */}
+          <TrendingKeywordsCard
+            limit={5}
+            className="h-auto"
+            onSelectKeyword={(keyword) =>
+              navigate(`/admin/content?q=${encodeURIComponent(keyword)}&page=1`)
+            }
+          />
 
           {/* Top Trending Posts Mini Card */}
           <Card>

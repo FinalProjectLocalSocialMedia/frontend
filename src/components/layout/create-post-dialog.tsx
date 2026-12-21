@@ -80,8 +80,8 @@ export function CreatePostDialog({
         createdAt: post.createdAt || new Date().toISOString(),
       }
 
-      queryClient.setQueryData<InfiniteData<PostCursorPage, string | undefined>>(
-        postKeys.feed(),
+      queryClient.setQueriesData<InfiniteData<PostCursorPage, string | undefined>>(
+        { queryKey: postKeys.feed() },
         (current) => {
           if (!current?.pages.length) {
             return {

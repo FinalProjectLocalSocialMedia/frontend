@@ -36,9 +36,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     return authEvents.on('unauthorized', () => {
+      const previousUser = queryClient.getQueryData<AuthUser | null>(authKeys.me())
       queryClient.setQueryData(authKeys.me(), null)
+
+      // Nếu trước đó user chưa đăng nhập (ví dụ kiểm tra /auth/me lúc mới mở trang),
+      // không xóa cache các query public đang hiển thị như HomeFeed để tránh kẹt loading.
+      if (!previousUser) {
+        return
+      }
+
       queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== 'auth',
+        predicate: (query) => query.queryKey[0] !== 'auth' && !query.getObserversCount(),
+      })
+      void queryClient.resetQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth' && query.getObserversCount() > 0,
       })
     })
   }, [queryClient])

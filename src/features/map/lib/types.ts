@@ -87,6 +87,24 @@ export type DensityResponse = {
   generatedAt: IsoDateTime
 }
 
+export type MapViewportQuery = {
+  bounds: LatLngBounds
+  zoom: number
+  window: StatsWindow
+  placeLimit?: number
+  heatLimit?: number
+  includePlaces?: boolean
+}
+
+export type MapViewportResponse = {
+  places: MapPlace[]
+  heatPoints: HeatPoint[]
+  maxWeight: number
+  totalPosts: number
+  window: StatsWindow
+  generatedAt: IsoDateTime
+}
+
 // ===== Marker =====
 export type PlaceMarkersQuery = {
   bounds: LatLngBounds
@@ -157,6 +175,12 @@ export type CommentItem = {
 
 export type PostSort = 'TRENDING' | 'NEWEST'
 
+export type PlaceDetailResponse = {
+  place?: MapPlace
+  counts?: PlaceCounts
+  posts: PageResponse<PostCardData>
+}
+
 export type PlacePostsQuery = {
   placeId: Uuid
   time: TimeFilterValue
@@ -164,6 +188,7 @@ export type PlacePostsQuery = {
   topic?: string
   page: number
   pageSize: number
+  includeSummary?: boolean
 }
 
 export type FeedScope =

@@ -5,6 +5,8 @@ import { GoogleMapsProvider } from '@/components/map/google-maps-provider'
 import { BaseMap } from '@/components/map/base-map'
 import type { MapViewState } from '@/components/map/map-types'
 import { haversineMeters } from '@/components/map/geo'
+import { padBounds } from '@/components/map/geo'
+import { useMapViewportQuery } from '../api/map.queries'
 import { RadiusControl } from '../components/radius-control'
 import { WindowControl } from '../components/window-control'
 import { LocateButton } from '../components/locate-button'
@@ -12,15 +14,10 @@ import { UserLocationDot } from '../components/user-location-dot'
 import { RadiusCircle } from '../components/radius-circle'
 import { MapSearchBar } from '../components/map-search-bar'
 import { DensityLayer } from '../components/density-layer'
-import { DensityLegend } from '../components/density-legend'
-import { DensityModeControl } from '../components/density-mode-control'
 import { PlaceMarkers } from '../components/place-markers'
 import { PlaceDetailModal } from '../components/place-detail-modal'
-import { TopicMarkers } from '../components/topic-markers'
-import { TopicPostsModal } from '../components/topic-posts-modal'
-import { PlaceFocusCard } from '../components/place-focus-card'
 import { SearchResultsPanel } from '../components/search-results-panel'
-import { PerformanceHUD, type PerformanceMetrics } from '../components/performance-hud'
+import { type PerformanceMetrics } from '../components/performance-hud'
 import { useMapUrlState } from '../hooks/use-map-url-state'
 import { useUserLocation } from '../hooks/use-user-location'
 import { MAP_CONFIG } from '../lib/map-config'
@@ -35,7 +32,6 @@ export default function ExplorePage() {
     setRadius,
     setSource,
     setWindow,
-    setDensityMode,
     setPlaceId,
     setTopic,
     setSearchQuery,
@@ -263,6 +259,67 @@ export default function ExplorePage() {
     [setRadius],
   )
 
+  // Truy vấn hợp nhất GET /map/viewport (1 request duy nhất cho cả Heatmap + PlaceMarkers)
+  const unifiedViewportQuery = useMemo(() => {
+    if (!currentViewport) return null
+    const padded = padBounds(currentViewport.bounds, MAP_CONFIG.VIEWPORT_PADDING)
+    const isHotspotZoom =
+      currentViewport.zoom >= MAP_CONFIG.HOTSPOT_DOT_MIN_ZOOM &&
+      currentViewport.zoom < MAP_CONFIG.PLACE_MARKER_MIN_ZOOM
+    const includePlaces = currentViewport.zoom >= MAP_CONFIG.HOTSPOT_DOT_MIN_ZOOM
+    return {
+      bounds: {
+        north: Number(padded.north.toFixed(3)),
+        south: Number(padded.south.toFixed(3)),
+        east: Number(padded.east.toFixed(3)),
+        west: Number(padded.west.toFixed(3)),
+      },
+      zoom: Math.floor(currentViewport.zoom),
+      window: urlState.window,
+      placeLimit: isHotspotZoom ? MAP_CONFIG.HOTSPOT_DOT_LIMIT : MAP_CONFIG.MAX_PLACE_MARKERS,
+      heatLimit: MAP_CONFIG.HEATMAP.MAX_POINTS,
+      includePlaces,
+    }
+  }, [currentViewport, urlState.window])
+
+  const {
+    data: viewportData,
+    isLoading: isLoadingViewport,
+    isFetching: isFetchingViewport,
+    isError: isErrorViewport,
+    refetch: refetchViewport,
+  } = useMapViewportQuery(
+    unifiedViewportQuery ?? {
+      bounds: { north: 0, south: 0, east: 0, west: 0 },
+      zoom: 14,
+      window: urlState.window,
+    },
+    Boolean(unifiedViewportQuery),
+  )
+
+  const externalHeatData = useMemo(() => {
+    if (!viewportData) return undefined
+    return {
+      points: viewportData.heatPoints,
+      maxWeight: viewportData.maxWeight,
+      totalPosts: viewportData.totalPosts,
+      window: viewportData.window,
+      generatedAt: viewportData.generatedAt,
+    }
+  }, [viewportData])
+
+  const externalHeatStatus = useMemo(
+    () => ({
+      isLoading: isLoadingViewport,
+      isFetching: isFetchingViewport,
+      isError: isErrorViewport,
+      refetch: () => {
+        void refetchViewport()
+      },
+    }),
+    [isLoadingViewport, isFetchingViewport, isErrorViewport, refetchViewport],
+  )
+
   return (
     <div className="relative size-full h-[calc(100dvh-var(--bottom-nav-h))] overflow-hidden bg-[#e5e3df]">
       <GoogleMapsProvider>
@@ -281,14 +338,11 @@ export default function ExplorePage() {
           }}
           className="size-full"
         >
-          {/* Lớp mật độ hoạt động (Pha 2 & Pha 2B: HEATMAP hoặc HEX) */}
+          {/* Lớp mật độ hoạt động dạng Heatmap */}
           <DensityLayer
             viewport={currentViewport}
-            statsWindow={urlState.window}
-            areaCenter={areaCenter}
-            radiusKm={urlState.radiusKm}
-            mode={urlState.densityMode}
-            onFallbackToHex={() => setDensityMode('HEX')}
+            heatData={externalHeatData}
+            status={externalHeatStatus}
             onFirstPaint={handleDensityFirstPaint}
             onDensityLoaded={handleDensityLoaded}
           />
@@ -296,17 +350,12 @@ export default function ExplorePage() {
           {/* Marker địa điểm (hiển thị số lượng bài viết) */}
           <PlaceMarkers
             viewport={currentViewport}
-            statsWindow={urlState.window}
+            places={viewportData?.places}
             onSelectPlace={(placeId) => setPlaceId(placeId)}
             onPlacesLoaded={setLoadedPlaces}
           />
 
-          {/* Marker chủ đề xu hướng (Pha 4: zoom >= 15, tối đa 40 marker DOM dạng pill) */}
-          <TopicMarkers
-            viewport={currentViewport}
-            statsWindow={urlState.window}
-            onSelectTopic={(topic, placeId) => setTopic(topic, placeId)}
-          />
+          
 
           {/* Chấm tròn biểu thị toạ độ GPS của người dùng */}
           <UserLocationDot position={gpsPosition} />
@@ -335,16 +384,6 @@ export default function ExplorePage() {
           isOpen={Boolean(urlState.placeId && !urlState.topic && !urlState.searchQuery)}
           onClose={() => setPlaceId(null)}
           statsWindow={urlState.window}
-        />
-
-        {/* Modal bài viết theo chủ đề (Pha 4) - Đặt ngoài cây bản đồ để không làm re-render BaseMap */}
-        <TopicPostsModal
-          topic={urlState.topic || null}
-          placeId={urlState.placeId || null}
-          areaCenter={areaCenter}
-          radiusKm={urlState.radiusKm}
-          isOpen={Boolean(urlState.topic && !urlState.searchQuery)}
-          onClose={() => setTopic(null, null)}
         />
 
         {/* Bảng kết quả tìm kiếm trên bản đồ (Pha 6) - MapSidePanel không overlay */}

@@ -11,7 +11,7 @@ import type {
   WarnUserInput,
 } from '@/features/admin-moderation/lib/types'
 import { httpAccountsService } from './accounts.http'
-import { mockAccountsService } from './accounts.mock'
+
 
 export interface AccountsService {
   getFlaggedAccounts(
@@ -28,4 +28,4 @@ export interface AccountsService {
   ): Promise<SanctionRecord>
 }
 
-export const accountsService: AccountsService = USE_MOCK ? mockAccountsService : httpAccountsService
+export const accountsService: AccountsService = httpAccountsService

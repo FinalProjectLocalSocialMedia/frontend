@@ -84,7 +84,10 @@ export function useLogoutMutation() {
     onSuccess: () => {
       queryClient.setQueryData(authKeys.me(), null)
       queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== 'auth',
+        predicate: (query) => query.queryKey[0] !== 'auth' && !query.getObserversCount(),
+      })
+      void queryClient.resetQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth' && query.getObserversCount() > 0,
       })
     },
   })

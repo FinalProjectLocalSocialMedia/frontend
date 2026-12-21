@@ -5,16 +5,19 @@ import type {
   ReportListItem,
   ReportStatus,
   ReportSummary,
+  ReportTargetType,
   RequestOptions,
   ResolveReportInput,
   ResolveReportResult,
   Uuid,
 } from '@/features/admin-moderation/lib/types'
 import { httpReportsService } from './reports.http'
-import { mockReportsService } from './reports.mock'
+
 
 export type ReportListParams = {
   type?: 'content' | 'user'
+  targetType?: ReportTargetType
+  targetId?: string
   status?: ReportStatus
   reason?: string
   q?: string
@@ -34,4 +37,4 @@ export interface ReportsService {
   ): Promise<ResolveReportResult>
 }
 
-export const reportsService: ReportsService = USE_MOCK ? mockReportsService : httpReportsService
+export const reportsService: ReportsService = httpReportsService

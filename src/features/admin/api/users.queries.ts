@@ -66,7 +66,7 @@ export function useDeleteUser() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: Uuid) => usersService.delete(id),
+    mutationFn: ({ id, reason }: { id: Uuid; reason: string }) => usersService.delete(id, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminUserKeys.lists() })
     },

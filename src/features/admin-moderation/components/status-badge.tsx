@@ -94,17 +94,35 @@ export function StatusBadge(props: StatusBadgeProps) {
     }
 
     case 'post-status': {
-      const isRemoved = value === 'REMOVED'
+      if (value === 'REMOVED') {
+        return (
+          <Badge variant="destructive" className={className}>
+            {POST_STATUS_LABELS.REMOVED}
+          </Badge>
+        )
+      }
+      if (value === 'HIDDEN') {
+        return (
+          <Badge
+            variant="outline"
+            className={cn(
+              'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+              className,
+            )}
+          >
+            {POST_STATUS_LABELS.HIDDEN}
+          </Badge>
+        )
+      }
       return (
         <Badge
-          variant={isRemoved ? 'destructive' : 'secondary'}
+          variant="secondary"
           className={cn(
-            !isRemoved &&
-              'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+            'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
             className,
           )}
         >
-          {POST_STATUS_LABELS[value]}
+          {POST_STATUS_LABELS.ACTIVE}
         </Badge>
       )
     }

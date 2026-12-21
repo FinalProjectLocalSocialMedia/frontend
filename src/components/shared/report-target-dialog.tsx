@@ -72,7 +72,7 @@ export function ReportTargetDialog({
     try {
       await reportMutation.mutateAsync(finalReason)
       toast.success('Đã gửi báo cáo', {
-        description: 'Cảm ơn bạn đã góp phần giữ an toàn cho Nearby.',
+        description: 'Cảm ơn bạn đã góp phần giữ an toàn cho Nearby. Chúng tôi sẽ kiểm tra và phản hồi kết quả báo cáo tới bạn sớm nhất',
       })
       onClose()
     } catch (error) {

@@ -12,3 +12,10 @@ export const adminHttp = createHttpClient({
   timeout: 15_000,
   onUnauthorized: () => authEvents.emit('unauthorized'),
 })
+
+export const moderationHttp = createHttpClient({
+  baseURL: `${API_BASE_URL}/moderation`,
+  withCredentials: true,
+  timeout: 15_000,
+  onUnauthorized: () => authEvents.emit('unauthorized'),
+})

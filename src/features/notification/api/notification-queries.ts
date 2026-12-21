@@ -34,8 +34,8 @@ export function useMarkReadMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => notificationApi.markRead(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount() })
+    onSuccess: (data) => {
+      queryClient.setQueryData(notificationKeys.unreadCount(), data)
       queryClient.invalidateQueries({ queryKey: notificationKeys.list() })
     },
   })
@@ -45,8 +45,8 @@ export function useMarkAllReadMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => notificationApi.markAllRead(),
-    onSuccess: () => {
-      queryClient.setQueryData(notificationKeys.unreadCount(), { unreadCount: 0 })
+    onSuccess: (data) => {
+      queryClient.setQueryData(notificationKeys.unreadCount(), data)
       queryClient.invalidateQueries({ queryKey: notificationKeys.list() })
     },
   })

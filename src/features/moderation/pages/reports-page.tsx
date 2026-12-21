@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Copy,
@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   User,
   Users,
+  X,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,18 +24,24 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { usePermission } from '@/features/admin-moderation/auth/auth-context'
 import { DataTable, type DataTableColumn } from '@/features/admin-moderation/components/data-table'
 import { PageHeader } from '@/features/admin-moderation/components/page-header'
 import { StatusBadge } from '@/features/admin-moderation/components/status-badge'
 import { REPORT_REASONS } from '@/features/admin-moderation/lib/constants'
 import { formatDateTime } from '@/features/admin-moderation/lib/formatters'
 import { reasonLabel } from '@/features/admin-moderation/lib/labels'
-import type { ReportListItem, ReportStatus } from '@/features/admin-moderation/lib/types'
+import type {
+  ReportListItem,
+  ReportStatus,
+  ReportTargetType,
+} from '@/features/admin-moderation/lib/types'
 import { useUrlTableState } from '@/features/admin-moderation/lib/use-url-table-state'
 import { useReports, useReportsSummary } from '../api/reports.queries'
 
 export function ReportsPage() {
   const navigate = useNavigate()
+  const canViewUsers = usePermission('users.read')
 
   const { page, pageSize, sort, getParam, setPage, setPageSize, setSort, setParam } =
     useUrlTableState({
@@ -45,6 +52,8 @@ export function ReportsPage() {
   const activeTab = (getParam('target') as 'content' | 'user') || 'content'
   const selectedStatus = (getParam('status') as ReportStatus | 'ALL') || 'PENDING'
   const selectedReason = getParam('reason') || 'ALL'
+  const selectedTargetId = getParam('targetId') || ''
+  const selectedTargetType = (getParam('targetType') as ReportTargetType) || undefined
   const searchQuery = getParam('q') || ''
 
   const [searchInput, setSearchInput] = useState(searchQuery)
@@ -58,12 +67,24 @@ export function ReportsPage() {
       page,
       pageSize,
       type: activeTab,
+      targetType: selectedTargetType,
+      targetId: selectedTargetId || undefined,
       status: selectedStatus === 'ALL' ? undefined : selectedStatus,
       reason: selectedReason === 'ALL' ? undefined : selectedReason,
       q: searchQuery.trim() || undefined,
       sort: sort ? `${sort.field}:${sort.direction}` : 'createdAt:asc',
     }
-  }, [page, pageSize, activeTab, selectedStatus, selectedReason, searchQuery, sort])
+  }, [
+    page,
+    pageSize,
+    activeTab,
+    selectedTargetType,
+    selectedTargetId,
+    selectedStatus,
+    selectedReason,
+    searchQuery,
+    sort,
+  ])
 
   const { data, isLoading, error, refetch } = useReports(queryParams)
 
@@ -91,6 +112,8 @@ export function ReportsPage() {
     setParam('q', undefined)
     setParam('status', undefined)
     setParam('reason', undefined)
+    setParam('targetId', undefined)
+    setParam('targetType', undefined)
   }
 
   const handleCopyId = (e: React.MouseEvent, id: string) => {
@@ -102,7 +125,7 @@ export function ReportsPage() {
   const columns: DataTableColumn<ReportListItem>[] = [
     {
       id: 'id',
-      header: 'Mã BC',
+      header: 'Mã báo cáo',
       className: 'w-[110px]',
       cell: (item) => (
         <div className="flex items-center gap-1 font-mono text-xs text-muted-foreground">
@@ -188,19 +211,42 @@ export function ReportsPage() {
       },
     },
     {
-      id: 'reporter',
-      header: 'Người báo cáo',
-      className: 'w-[160px]',
-      cell: (item) => (
-        <div className="flex flex-col min-w-0">
-          <span className="text-xs font-medium truncate text-foreground">
-            {item.reporter.displayName}
-          </span>
-          <span className="text-[11px] text-muted-foreground font-mono truncate">
-            {item.reporter.id.slice(0, 8)}
-          </span>
-        </div>
-      ),
+      id: 'targetOwner',
+      header: activeTab === 'user' ? 'Người bị báo cáo' : 'Tác giả nội dung',
+      className: 'w-[190px]',
+      cell: (item) => {
+        const owner = item.targetSummary?.owner
+        return (
+          <div className="flex flex-col min-w-0 gap-0.5">
+            {owner ? (
+              canViewUsers ? (
+                <Link
+                  to={`/admin/users/${owner.id}`}
+                  className="text-xs font-medium truncate text-foreground hover:underline"
+                  title={owner.displayName}
+                >
+                  {owner.displayName}
+                </Link>
+              ) : (
+                <span
+                  className="text-xs font-medium truncate text-foreground"
+                  title={owner.displayName}
+                >
+                  {owner.displayName}
+                </span>
+              )
+            ) : (
+              <span className="text-xs text-muted-foreground italic">Không xác định</span>
+            )}
+            <span
+              className="text-[11px] text-muted-foreground truncate"
+              title={`Báo cáo bởi: ${item.reporter.displayName}`}
+            >
+              Báo cáo bởi: {item.reporter.displayName}
+            </span>
+          </div>
+        )
+      },
     },
     {
       id: 'reportedAt',
@@ -266,7 +312,7 @@ export function ReportsPage() {
           <TabsList className="bg-muted/60 p-1">
             <TabsTrigger value="content" className="gap-2 text-xs">
               <FileText className="size-3.5" />
-              Nội dung vi phạm
+              Báo cáo nội dung
               {summary && summary.content.pending > 0 && (
                 <Badge
                   variant="destructive"
@@ -278,7 +324,7 @@ export function ReportsPage() {
             </TabsTrigger>
             <TabsTrigger value="user" className="gap-2 text-xs">
               <Users className="size-3.5" />
-              Tài khoản vi phạm
+              Báo cáo người dùng
               {summary && summary.user.pending > 0 && (
                 <Badge
                   variant="destructive"
@@ -299,6 +345,37 @@ export function ReportsPage() {
           </div>
         </div>
       </Tabs>
+
+      {/* Chip hiển thị khi đang lọc báo cáo của một bài viết/bình luận cụ thể */}
+      {selectedTargetId && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Badge variant="secondary" className="text-[11px] shrink-0">
+              {selectedTargetType === 'COMMENT'
+                ? 'Bình luận'
+                : selectedTargetType === 'POST'
+                  ? 'Bài viết'
+                  : 'Đối tượng'}
+            </Badge>
+            <span className="text-muted-foreground truncate">
+              Đang lọc báo cáo liên quan đến ID:{' '}
+              <code className="font-mono text-foreground">{selectedTargetId}</code>
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              setParam('targetId', undefined)
+              setParam('targetType', undefined)
+            }}
+            className="gap-1 text-xs shrink-0"
+          >
+            <X className="size-3.5" />
+            Bỏ lọc
+          </Button>
+        </div>
+      )}
 
       {/* Bộ lọc thanh công cụ */}
       <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">

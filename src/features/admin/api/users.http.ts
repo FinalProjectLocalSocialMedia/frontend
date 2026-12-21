@@ -87,9 +87,10 @@ export const httpUsersService: UsersService = {
       .then((r) => r.data)
   },
 
-  delete(id: Uuid, opts?) {
+  delete(id: Uuid, reason: string, opts?) {
     return adminHttp
       .delete<void>(`/users/${id}`, {
+        data: { reason },
         signal: opts?.signal,
       })
       .then((r) => r.data)

@@ -8,14 +8,15 @@ const PROFILE_PAGE_SIZE = 20
 
 export const postKeys = {
   all: ['posts'] as const,
-  feed: () => [...postKeys.all, 'feed'] as const,
+  feed: (radiusKm?: number) =>
+    radiusKm !== undefined
+      ? ([...postKeys.all, 'feed', radiusKm] as const)
+      : ([...postKeys.all, 'feed'] as const),
   miniMap: (lat: number, lng: number) => [...postKeys.all, 'miniMap', lat.toFixed(2), lng.toFixed(2)] as const,
-  latestFeed: () =>
-    [
-      ...postKeys.all,
-      'feed',
-      'latest',
-    ] as const,
+  latestFeed: (radiusKm?: number) =>
+    radiusKm !== undefined
+      ? ([...postKeys.all, 'feed', 'latest', radiusKm] as const)
+      : ([...postKeys.all, 'feed', 'latest'] as const),
   followingFeed: () =>
   [
     ...postKeys.all,
@@ -49,7 +50,7 @@ export function useFeedPosts(
   lastSeen?: { id?: string; createdAt?: string } | undefined,
 ) {
   return useInfiniteQuery({
-    queryKey: postKeys.feed(),
+    queryKey: postKeys.feed(radiusKm),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       getFeed({
@@ -72,7 +73,7 @@ export function useLatestFeedPosts(
   lastSeen?: { id?: string; createdAt?: string } | undefined,
 ) {
   return useInfiniteQuery({
-    queryKey: postKeys.latestFeed(),
+    queryKey: postKeys.latestFeed(radiusKm),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       getLatestFeed({
