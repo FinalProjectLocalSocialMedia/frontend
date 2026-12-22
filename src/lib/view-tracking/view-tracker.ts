@@ -15,19 +15,12 @@ import {
   VISIBILITY_THRESHOLDS,
 } from './view-tracking-config'
 
-/**
- * Phần tử nằm trong hàng đợi chờ gửi lên Backend.
- * Lưu kèm số lần đã thử lại (`retries`) để xử lý cơ chế retry khi lỗi mạng/5xx.
- */
+// sự kiện view post
 interface QueuedViewEvent {
   payload: ViewEventPayload
   retries: number
 }
 
-/**
- * Trích xuất mã lỗi HTTP (status code) từ đối tượng lỗi (ví dụ: AxiosError hoặc custom error).
- * Trả về `undefined` nếu là lỗi mất mạng hoặc không có response từ server.
- */
 function getHttpStatus(error: unknown): number | undefined {
   if (typeof error === 'object' && error !== null) {
     if ('status' in error && typeof (error as { status?: unknown }).status === 'number') {
@@ -48,45 +41,38 @@ function getHttpStatus(error: unknown): number | undefined {
   return undefined
 }
 
-/**
- * Kiểm tra xem lỗi khi gửi batch có nên thử lại (retry) ở chu kỳ tiếp theo hay không:
- * - Lỗi mạng (không có HTTP status), lỗi Server (>= 500), 401 (chờ refresh token), 429 (rate limit) -> CHO PHÉP retry.
- * - Các lỗi 4xx khác (400 Bad Request, 404, 422...) -> KHÔNG retry, bỏ luôn batch để tránh kẹt hàng đợi.
- */
+
+ // Kiểm tra xem lỗi có thể retry
+ // - Lỗi mạng, lỗi 500, 401 (refresh token), 429 (rate limit) => cho retry
+ // - lỗi khác => ko retry
 function isRetryableError(error: unknown): boolean {
   const status = getHttpStatus(error)
-  if (status === undefined) {
-    // Lỗi mạng / fetch thất bại
+  if (status === undefined) { // Lỗi mạng / fetch thất bại
     return true
   }
   if (status >= 500 || status === 401 || status === 429) {
     return true
   }
-  // Các lỗi 4xx khác -> bỏ batch
   return false
 }
 
-/**
- * Tính thời gian dừng (dwell time) của phiên xem bài viết theo đơn vị GIÂY (số nguyên):
- * - Làm tròn lên (`Math.ceil`) từ mili-giây sang giây.
- * - Giới hạn trong khoảng `[1, MAX_DURATION_S]` (luôn >= 1 giây và không vượt quá trần chống treo tab, mặc định 600s).
- */
+ // Tính thời gian dừng xem 1 bài viết theo đơn vị theo giây (dwell time):
+ 
 function computeDurationSeconds(startedAt: number, endedAt: number): number {
   const elapsedSeconds = Math.ceil((endedAt - startedAt) / 1000)
   return Math.min(MAX_DURATION_S, Math.max(1, elapsedSeconds))
 }
 
-/**
- * Kiểm tra một phần tử bài viết có đang hiển thị đạt ngưỡng "nhìn thấy" (>= 50%) hay không:
- * 1. Bài viết bình thường: diện tích hiển thị >= 50% diện tích của chính bài đó (`intersectionRatio >= 0.5`).
- * 2. Bài viết rất dài (cao hơn cả màn hình): có thể không bao giờ đạt 50% diện tích bài, nên sẽ tính là
- *    nhìn thấy nếu phần hiển thị của bài chiếm >= 50% chiều cao khung nhìn (`rootBounds.height * 0.5`).
- */
+
+ // Kiểm tra một bài viết có được coi là "nhìn thấy" (>= 50%) hay không:
+ 
 function isEntryVisible(entry: IntersectionObserverEntry): boolean {
   if (entry.intersectionRatio >= VISIBILITY_RATIO_THRESHOLD) {
+    // Bài viết thường: diện tích hiển thị >= 50% diện tích của chính bài đó (`intersectionRatio >= 0.5`).
     return true
   }
   if (
+    // Bài viết rất dài (cao hơn cả màn hình): phần hiển thị của bài chiếm >= 50% chiều cao khung nhìn
     entry.rootBounds &&
     entry.rootBounds.height > 0 &&
     entry.intersectionRect.height >= entry.rootBounds.height * VISIBILITY_RATIO_THRESHOLD
@@ -115,10 +101,9 @@ export class ViewTracker {
   private readonly getUserIdOption?: () => string | null
   /** ID người dùng hiện tại được cập nhật qua `setUserId` từ React Provider */
   private currentUserId: string | null = null
-  /** Hàm lấy mốc thời gian hiện tại (ms), cho phép inject trong unit test để dùng fake timers */
+
   private readonly now: () => number
 
-  /** Instance IntersectionObserver dùng chung cho tất cả bài viết */
   private observer: IntersectionObserver | null = null
   /** Ánh xạ từ phần tử DOM (`Element`) sang thông tin bài viết (`{ postId, authorId }`) */
   private readonly elementMeta = new Map<Element, ObservedPostMeta>()
@@ -153,16 +138,14 @@ export class ViewTracker {
     }
   }
 
-  /**
-   * Listener bắt sự kiện đóng tab / tải lại trang / rời trang (`pagehide`).
-   */
+ 
   private readonly handlePageHide = (): void => {
     this.handlePageHidden()
   }
 
-  /**
-   * Khởi tạo `ViewTracker` và đăng ký các sự kiện vòng đời trang (`visibilitychange`, `pagehide`).
-   */
+  
+   // Khởi tạo `ViewTracker` và đăng ký các sự kiện vòng đời trang (`visibilitychange`, `pagehide`).
+   
   constructor(options: ViewTrackerOptions) {
     this.send = options.send
     this.sendKeepalive = options.sendKeepalive
@@ -201,12 +184,9 @@ export class ViewTracker {
     return this.currentUserId
   }
 
-  /**
-   * Cập nhật `userId` khi trạng thái đăng nhập thay đổi.
-   * - Nếu người dùng đăng xuất hoặc đổi sang tài khoản khác, tự động gọi `reset()` để chốt và xoá dữ liệu phiên cũ.
-   * - Nếu lúc đầu trang tải xong mà `useMeQuery` chưa kịp trả về (`currentUserId === null`), sau đó mới có `userId`,
-   *   hàm này sẽ tự động kích hoạt phiên đo cho các bài viết đã nằm sẵn trên màn hình (`visiblePosts`).
-   */
+  
+   // Cập nhật `userId` khi trạng thái đăng nhập thay đổi.
+  
   setUserId(userId: string | null): void {
     const previousUserId = this.currentUserId
     if (previousUserId !== null && previousUserId !== userId) {
@@ -227,9 +207,7 @@ export class ViewTracker {
     }
   }
 
-  /**
-   * Khởi tạo lười (lazy-init) đối tượng `IntersectionObserver` dùng chung với các mốc ngưỡng `[0, 0.25, 0.5, 0.75, 1]`.
-   */
+
   private ensureObserver(): IntersectionObserver | null {
     if (this.destroyed) return null
     if (this.observer) return this.observer
@@ -244,22 +222,13 @@ export class ViewTracker {
     return this.observer
   }
 
-  /**
-   * Kiểm tra bài viết có phải do chính người dùng hiện tại đăng hay không (`authorId === currentUserId`).
-   * Quy tắc nghiệp vụ: Không tính lượt xem cho bài viết của chính mình.
-   */
   private isOwnPost(authorId: string | undefined): boolean {
     const currentUserId = this.resolveUserId()
     if (!currentUserId) return false
     return Boolean(authorId && authorId === currentUserId)
   }
 
-  /**
-   * Kiểm tra một bài viết có đủ điều kiện để theo dõi lượt xem không:
-   * - Tracker chưa bị destroy.
-   * - Người dùng đã đăng nhập với vai trò USER (`currentUserId !== null`).
-   * - Không phải bài viết của chính người dùng đó.
-   */
+
   private canTrackPost(postId: string, authorId?: string): boolean {
     if (this.destroyed) return false
     const currentUserId = this.resolveUserId()
@@ -269,10 +238,10 @@ export class ViewTracker {
     return true
   }
 
-  /**
-   * Đăng ký theo dõi một phần tử DOM của bài viết (`PostCard`).
-   * Trả về hàm cleanup `() => void` để React tự động gỡ theo dõi khi component unmount.
-   */
+  
+  //  Đăng ký theo dõi một phần tử DOM của bài viết (`PostCard`).
+   
+   
   observe(el: Element, post: ObservedPostMeta): () => void {
     if (this.destroyed) {
       return () => {}
@@ -280,7 +249,7 @@ export class ViewTracker {
 
     this.postAuthors.set(post.postId, post.authorId)
 
-    // Nếu là bài của chính tác giả thì bỏ qua, không đưa vào IntersectionObserver
+    
     if (this.isOwnPost(post.authorId)) {
       return () => {}
     }
@@ -294,10 +263,9 @@ export class ViewTracker {
     }
   }
 
-  /**
-   * Gỡ theo dõi một phần tử DOM khi `PostCard` unmount (ví dụ: chuyển trang).
-   * Nếu bài viết đó đang mở phiên xem, hành động này sẽ kích hoạt `handlePostLeaveVisible` để chốt thời gian xem.
-   */
+  
+  //  Gỡ theo dõi một phần tử DOM khi `PostCard` unmount (ví dụ: chuyển trang).
+   
   private unobserveElement(el: Element): void {
     const meta = this.elementMeta.get(el)
     if (!meta) return
@@ -393,9 +361,9 @@ export class ViewTracker {
   }
 
   /**
-   * Xử lý khi bài viết rời khỏi ngưỡng 50% viewport (hoặc card bị unmount):
-   * - Nếu chưa đủ 2 giây (`!session.qualified`): huỷ timer, xoá session -> coi như lướt nhanh (fast-scroll), không tính view.
-   * - Nếu đã hợp lệ (`session.qualified`): kết thúc phiên xem, tính tổng thời gian dừng (`duration`) và đẩy vào hàng đợi gửi.
+   * Xử lý khi bài viết rời khỏi ngưỡng 50% viewport:
+   * - Nếu chưa đủ 2 giây  huỷ timer, xoá phiên xem => không tính view.
+   * - Nếu đã hợp lệ => kết thúc phiên xem, tính tổng thời gian dừng  và đẩy vào hàng đợi gửi.
    */
   private handlePostLeaveVisible(postId: string): void {
     const session = this.sessions.get(postId)
@@ -416,10 +384,6 @@ export class ViewTracker {
   /**
    * Ghi nhận hành động tương tác chủ động của người dùng (Active View: bấm Mở chi tiết, Bình luận,
    * "Xem thêm", mở Lightbox, vuốt Carousel, Thích, Lưu, Chia sẻ):
-   * - Công nhận lượt xem NGAY LẬP TỨC mà không cần chờ đủ 2000ms.
-   * - Trường hợp 1: Bài viết đang hiển thị >= 50% và đang trong phiên chờ -> huỷ timer 2s, chuyển trạng thái
-   *   sang `qualified = true`, giữ nguyên mốc `startedAt` lúc bắt đầu hiển thị để tiếp tục đo thời gian đọc cho tới khi rời bài.
-   * - Trường hợp 2: Bài viết đang hiển thị < 50% (chưa có phiên đo) -> khóa `seen` và đẩy ngay 1 sự kiện với `duration = 1` giây vào hàng đợi.
    */
   trackActive(postId: string, authorId?: string): void {
     if (authorId) {
@@ -449,8 +413,7 @@ export class ViewTracker {
   }
 
   /**
-   * Hoàn tất (chốt) một phiên xem đã hợp lệ:
-   * Tính `duration` (giây) từ `startedAt` đến `endedAt`, định dạng `viewAt` thành chuỗi ISO8601 cố định và đưa vào hàng đợi.
+   * Hoàn tất (chốt) một phiên xem đã hợp lệ
    */
   private finalizeSession(postId: string, startedAt: number, endedAt: number): void {
     const duration = computeDurationSeconds(startedAt, endedAt)
@@ -471,8 +434,7 @@ export class ViewTracker {
   }
 
   /**
-   * Lên lịch gửi batch sau `FLUSH_INTERVAL_MS` (5000ms) nếu hàng đợi đang có phần tử và chưa có timer nào đang chạy.
-   * Khi hàng đợi rỗng, không có timer nào chạy ngầm gây tốn tài nguyên.
+   * Lên lịch gửi batch sau 5s nếu hàng đợi đang có phần tử và chưa có timer nào đang chạy.
    */
   private scheduleFlushIfNeeded(): void {
     if (this.destroyed) return
@@ -485,9 +447,7 @@ export class ViewTracker {
     }, FLUSH_INTERVAL_MS)
   }
 
-  /**
-   * Huỷ timer gửi batch định kỳ hiện tại (nếu có).
-   */
+
   private clearFlushTimer(): void {
     if (this.flushTimerId !== null) {
       clearTimeout(this.flushTimerId)
@@ -497,8 +457,8 @@ export class ViewTracker {
 
   /**
    * Xử lý khi tab trình duyệt bị ẩn hoặc người dùng đóng trang:
-   * - Mọi phiên chưa đủ điều kiện (`!qualified`) sẽ bị huỷ.
-   * - Mọi phiên đã đủ điều kiện (`qualified`) được chốt thời gian ngay lập tức.
+   * - Mọi phiên chưa đủ điều kiện sẽ bị huỷ.
+   * - Mọi phiên đã đủ điều kiện  được chốt thời gian ngay lập tức.
    * - Gọi `flush({ keepalive: true })` để trình duyệt gửi nốt batch ngay cả khi tab đang đóng.
    */
   private handlePageHidden(): void {
@@ -520,9 +480,7 @@ export class ViewTracker {
   }
 
   /**
-   * Xử lý khi người dùng mở lại tab:
-   * Do `IntersectionObserver` không tự bắn lại callback cho các bài viết vốn đã đứng yên trên màn hình,
-   * hàm này sẽ chủ động mở lại phiên đếm thời gian mới (`startedAt = now`) cho các bài đang hiển thị mà chưa được xem (`!seen`).
+   * Xử lý khi người dùng mở lại tab
    */
   private handlePageVisible(): void {
     if (this.destroyed) return
@@ -534,11 +492,7 @@ export class ViewTracker {
   }
 
   /**
-   * Gửi một đợt (batch) tối đa `MAX_BATCH_SIZE` (50) sự kiện từ hàng đợi lên Backend:
-   * - Nếu `opts.keepalive === true`, dùng `sendKeepalive` (`fetch` keepalive). Ngược lại dùng `send` (`apiClient`).
-   * - Nếu gửi thất bại do lỗi mạng hoặc lỗi server (5xx): trả các sự kiện còn lượt retry (`<= MAX_RETRY`)
-   *   về lại ĐẦU hàng đợi với nguyên vẹn `viewAt` và `duration` ban đầu để đảm bảo tính Idempotent ở Backend.
-   * - Nếu sau khi gửi mà trong hàng đợi vẫn còn sự kiện, tự động lên lịch đợt flush tiếp theo.
+   * Gửi một batch (tối đa 50) sự kiện từ hàng đợi lên Backend:
    */
   async flush(opts?: { keepalive?: boolean }): Promise<void> {
     this.clearFlushTimer()
@@ -576,9 +530,7 @@ export class ViewTracker {
   }
 
   /**
-   * Đặt lại trạng thái của `ViewTracker` khi người dùng đăng xuất hoặc chuyển đổi tài khoản:
-   * - Chốt toàn bộ các phiên đã hợp lệ và gửi nốt batch còn tồn đọng của tài khoản cũ.
-   * - Xoá sạch `seen` (session lock), `queue` và các timers để tài khoản mới bắt đầu đếm lại từ đầu.
+   * Đặt lại trạng thái của `ViewTracker` khi người dùng đăng xuất hoặc chuyển đổi tài khoản
    */
   reset(): void {
     const currentNow = this.now()
@@ -609,7 +561,6 @@ export class ViewTracker {
 
   /**
    * Dọn dẹp hoàn toàn `ViewTracker` khi Provider unmount:
-   * Huỷ toàn bộ timers, ngắt kết nối `IntersectionObserver` và gỡ các event listeners trên `document`/`window`.
    */
   destroy(): void {
     if (this.destroyed) return

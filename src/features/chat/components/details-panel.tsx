@@ -9,7 +9,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { userById } from '../mocks/mock-chat'
 import type { Conversation } from '../types/chat'
 import { cn } from '@/lib/utils'
 import { ChatAvatar } from './chat-avatar'
@@ -65,8 +64,6 @@ function DetailsBody({
       </h4>
       <div className="mt-3 flex flex-col gap-3">
         {conversation.memberIds.map((id) => {
-          const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
-          const user = isTestEnv ? userById(id) : null
           const member = memberById.get(id)
           const isSelf = id === 'me' || (Boolean(currentUserId) && id === currentUserId)
           const isLockedPartner = Boolean((conversation.partnerLocked && !isSelf) || member?.isLocked)
@@ -75,12 +72,11 @@ function DetailsBody({
           const memberName = isLockedPartner
             ? 'Người dùng Nearby'
             : isSelf
-              ? resolvedMemberName || user?.name || 'Bạn'
+              ? resolvedMemberName || 'Bạn'
               : resolvedMemberName ||
-                user?.name ||
                 (!isGroup ? conversation.name : undefined) ||
                 'Thành viên'
-          const memberUsername = isLockedPartner ? '' : user?.username || ''
+          const memberUsername = ''
           const memberAvatarUrl = isLockedPartner
             ? undefined
             : (member?.avatarUrl ??
@@ -107,9 +103,6 @@ function DetailsBody({
       <Separator className="my-6" />
 
       <div className="flex flex-col gap-1">
-        <Action onClick={onMute} icon={conversation.muted ? <Volume2 /> : <BellOff />}>
-          {conversation.muted ? 'Bật thông báo' : 'Tắt thông báo'}
-        </Action>
         <Action onClick={onBlock} icon={<Ban />}>
           {conversation.blocked ? 'Bỏ chặn cuộc trò chuyện' : 'Chặn cuộc trò chuyện'}
         </Action>

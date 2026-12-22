@@ -14,9 +14,6 @@ import { defaultRouteForRole } from '../auth/permissions'
 import { ADMIN_BASE } from '../lib/constants'
 import { usePageTitle } from '../lib/use-page-title'
 
-/**
- * Trang lỗi 403 khi nhân viên truy cập vào tài nguyên vượt quá quyền hạn (mục 5.6).
- */
 export default function ForbiddenPage() {
   usePageTitle('403 - Không đủ quyền')
   const { user } = useAuth()

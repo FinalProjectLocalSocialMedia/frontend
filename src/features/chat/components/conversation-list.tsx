@@ -4,7 +4,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { messagesFor } from '../mocks/mock-chat'
 import { chatApi } from '../api/chat-api'
 import type { ChatMessage, Conversation } from '../types/chat'
 import { ChatAvatar, GroupAvatars } from './chat-avatar'
@@ -63,7 +62,7 @@ export function ConversationList({
 
   // 1. Tìm kiếm hội thoại hiện có (hỗ trợ cả tiếng Việt có dấu, không dấu, và nội dung tin nhắn)
   const rows = conversations
-    .map((c) => ({ conversation: c, last: messagesFor(c.id, messages).at(-1) }))
+    .map((c) => ({ conversation: c, last: messages.filter((m) => m.conversationId === c.id).at(-1) }))
     .filter(({ conversation: c, last }) => {
       if (!trimmedQuery) return true
       const normName = removeVietnameseTones(c.name)

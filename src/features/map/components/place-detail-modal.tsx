@@ -27,13 +27,13 @@ import { TimeFilter } from './time-filter'
 import { MapSidePanel } from './map-side-panel'
 
 export type PlaceDetailModalProps = {
-  /** ID địa điểm được chọn hoặc null khi đóng */
+
   placeId: string | null
-  /** Trạng thái mở của panel */
+
   isOpen: boolean
-  /** Callback khi đóng panel */
+  
   onClose: () => void
-  /** Cửa sổ thời gian đang chọn trên bản đồ (mặc định 7d) */
+
   statsWindow?: StatsWindow
 }
 
@@ -74,16 +74,6 @@ function formatWindowPostSummary(
   return `${counts.last7d} bài viết mới trong tuần qua`
 }
 
-/**
- * Panel hiển thị chi tiết địa điểm (PlaceDetailModal) theo mục 6.4 và 6.4b (PHA 3B / M17).
- * - Sử dụng khung MapSidePanel thuần Tailwind, không có overlay hay backdrop
- * - Bản đồ phía sau và bên cạnh vẫn thao tác kéo, phóng to/thu nhỏ, click marker bình thường
- * - Tên địa điểm là nút bấm điều hướng tới trang /search?locationId=...&locationName=...
- * - Chip chủ đề xu hướng điều hướng tới /search?topic=...&locationId=...&locationName=...
- * - Bảng 3 ô thống kê số bài (1 ngày · 7 ngày · 30 ngày) và mốc bài mới nhất
- * - Bộ lọc thời gian TimeFilter và chuyển đổi sắp xếp Xu hướng / Mới nhất
- * - Danh sách bài viết dạng PostCardCompact phân trang, tối ưu bố cục 1 cột không có thanh cuộn ngang
- */
 export function PlaceDetailModal({
   placeId,
   isOpen,
@@ -160,7 +150,7 @@ export function PlaceDetailModal({
     return map
   }, [activeSpikes])
 
-  // Gộp chủ đề từ PlaceSummary và từ khoá thịnh hành từ trending-service (loại trùng theo tên chuẩn hoá)
+  // Gộp chủ đề từ PlaceSummary và từ khoá thịnh hành từ trending-service 
   const mergedTrendingTags = useMemo(() => {
     const seen = new Set<string>()
     const result: Array<{
@@ -207,7 +197,7 @@ export function PlaceDetailModal({
     return result.sort((a, b) => (b.spike ? 1 : 0) - (a.spike ? 1 : 0)).slice(0, 10)
   }, [placeTrendingKeywords, summary?.trendingTopics, spikeMap])
 
-  // Chỉ giữ bài viết thịnh hành thực sự thuộc địa điểm hiện tại (tránh fallback global từ trending-service)
+  
   const placeTrendingPosts = useMemo(() => {
     if (!rawPlaceTrendingPosts || !placeId) return []
     return rawPlaceTrendingPosts.filter((p) => p.locationId === placeId)
@@ -279,7 +269,7 @@ export function PlaceDetailModal({
         renderError()
       ) : (
         <div className="flex flex-col gap-4 w-full min-w-0 overflow-x-hidden">
-          {/* 1. Phần đầu: Tên địa điểm dạng nút bấm điều hướng và loại địa điểm */}
+          
           <div className="flex flex-col gap-1.5 pt-0.5">
             <button
               type="button"
@@ -305,7 +295,7 @@ export function PlaceDetailModal({
             </div>
           </div>
 
-          {/* 2. Dòng thông báo số lượng bài viết trong time window được chọn (mặc định 7 ngày) */}
+          
           <div className="rounded-xl border border-border/60 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
             <span className="font-semibold text-foreground">
               {formatWindowPostSummary(
@@ -317,7 +307,7 @@ export function PlaceDetailModal({
             </span>
           </div>
 
-          {/* 3. Từ khoá & chủ đề thịnh hành tại địa điểm (kết hợp PlaceSummary + trending-service + Spike) */}
+          
           {mergedTrendingTags.length > 0 && (
             <div className="flex flex-col gap-1.5 min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -364,7 +354,7 @@ export function PlaceDetailModal({
             </div>
           )}
 
-          {/* 4. Thanh công cụ lọc thời gian và chuyển đổi sắp xếp bài viết */}
+          
           <div className="border-t border-border/50 pt-3 flex flex-wrap items-center justify-between gap-2 min-w-0">
             <TimeFilter
               value={timeFilter}
@@ -402,7 +392,7 @@ export function PlaceDetailModal({
             </div>
           </div>
 
-          {/* 5. Danh sách bài viết tại địa điểm (tab Xu hướng ưu tiên bài từ trending-service) */}
+          
           <div className="flex flex-col gap-3 pb-6 w-full min-w-0">
             {sort === 'TRENDING' && timeFilter.kind === 'all' && isLoadingTrendingPosts ? (
               <div className="space-y-3">
@@ -483,7 +473,6 @@ export function PlaceDetailModal({
                     key={post.id}
                     post={post}
                     onClick={() => {
-                      /* Giữ trạng thái URL để nút Back trình duyệt quay về đúng địa điểm */
                     }}
                   />
                 ))}

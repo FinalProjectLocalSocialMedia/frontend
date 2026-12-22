@@ -19,13 +19,6 @@ const PRESET_OPTIONS: { preset: TimePreset; label: string }[] = [
   { preset: '30d', label: '30 ngày qua' },
 ]
 
-/**
- * Component lọc thời gian dùng chung (TimeFilter) theo mục 6.7.
- * - Hiển thị giá trị hiện tại trên nút Trigger
- * - Mở Popover cho phép chọn preset (Tất cả, 3h, 1d, 7d, 30d) hoặc chọn một ngày cụ thể trên lịch
- * - Không cho phép chọn ngày trong tương lai
- * - Định dạng chuỗi ngày YYYY-MM-DD theo giờ Việt Nam
- */
 export function TimeFilter({ value, onChange, className = '' }: TimeFilterProps) {
   const [open, setOpen] = useState(false)
 

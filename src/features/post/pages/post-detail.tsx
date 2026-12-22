@@ -1,10 +1,12 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { isAxiosError } from 'axios'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Flame } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PostCard } from '@/features/post/components/post-card'
 import { PostSearchForm } from '@/features/post/components/post-search-form'
-import { trending } from '@/lib/mock-nearby'
+import { NearbyMiniMapCard } from '@/features/post/components/nearby-mini-map-card'
+import { useTrendingKeywordsQuery } from '@/features/post/api/trending-queries'
+import { useUserLocation } from '@/features/map/hooks/use-user-location'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getPostById } from '../api/post-api'
 import { postKeys } from '../api/post-queries'
@@ -25,6 +27,9 @@ export default function PostDetail() {
   const isFromMap = Boolean(locationState?.fromMap && locationState?.from)
   const backUrl = isFromMap && locationState?.from ? locationState.from : '/'
   const backLabel = isFromMap ? 'Quay lại bản đồ' : 'Quay lại bảng tin'
+
+  const { gpsPosition } = useUserLocation({})
+  const trendingKeywordsQuery = useTrendingKeywordsQuery({ limit: 8 })
 
   const postQuery = useQuery({
     queryKey: postKeys.detail(postId ?? ''),
@@ -126,16 +131,45 @@ export default function PostDetail() {
 
       <aside className="hidden flex-col gap-5 lg:flex lg:pt-[76px]">
         <PostSearchForm />
+        <NearbyMiniMapCard gpsPosition={gpsPosition} />
         <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="mb-5 font-semibold">Xu hướng gần bạn</h2>
-          {trending.map((item) => (
-            <Link key={item.tag} to="/explore" className="mb-4 block text-left">
-              <p className="text-sm font-semibold">{item.tag}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {item.posts.toLocaleString()} bài viết · {item.location}
-              </p>
-            </Link>
-          ))}
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold">Xu hướng nổi bật</h2>
+            <Flame className="size-4 text-orange-500" />
+          </div>
+
+          {trendingKeywordsQuery.isLoading && (
+            <div className="flex justify-center py-6">
+              <Spinner className="size-5" />
+            </div>
+          )}
+
+          {trendingKeywordsQuery.isError && (
+            <p className="text-xs text-muted-foreground">Không thể tải xu hướng.</p>
+          )}
+
+          {!trendingKeywordsQuery.isLoading &&
+            !trendingKeywordsQuery.isError &&
+            (trendingKeywordsQuery.data?.length ?? 0) === 0 && (
+              <p className="text-xs text-muted-foreground">Chưa có từ khóa xu hướng nào.</p>
+            )}
+
+          {trendingKeywordsQuery.data?.map((item) => {
+            const cleanKeyword = item.keyword.replace(/^#+/, '').trim()
+            const displayTag = `#${cleanKeyword}`
+            return (
+              <Link
+                key={item.keyword}
+                to={`/search?q=${encodeURIComponent(cleanKeyword)}`}
+                className="mb-3 block rounded-lg p-2 text-left transition-colors hover:bg-muted/50"
+              >
+                <p className="text-sm font-semibold hover:text-primary">{displayTag}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {item.score > 0 ? `${item.score.toFixed(1)} điểm tương tác` : 'Mới nổi'}
+                </p>
+              </Link>
+            )
+          })}
         </section>
       </aside>
     </div>

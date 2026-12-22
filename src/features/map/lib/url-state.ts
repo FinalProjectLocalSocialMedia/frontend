@@ -107,7 +107,7 @@ export function serializeMapUrlParams(
   }
 
   if (updates.zoom !== undefined) {
-    next.set('z', Math.round(updates.zoom).toString())
+    next.set('z', Math.floor(updates.zoom).toString())
   }
 
   if (updates.radiusKm !== undefined) {

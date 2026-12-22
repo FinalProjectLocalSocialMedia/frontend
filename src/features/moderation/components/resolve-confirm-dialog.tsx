@@ -43,10 +43,6 @@ const ACTION_LABELS: Record<ModerationAction, string> = {
   REJECT: 'Bác bỏ báo cáo (Không vi phạm)',
 }
 
-/**
- * Hộp thoại tóm tắt và xác nhận quyết định xử lý báo cáo.
- * Thu thập nội dung cảnh báo / lý do khoá nếu có hành động tương ứng.
- */
 export function ResolveConfirmDialog({
   open,
   onOpenChange,
@@ -142,7 +138,7 @@ export function ResolveConfirmDialog({
             </div>
           </div>
 
-          {/* Tuỳ chọn xử lý đồng thời các báo cáo liên quan */}
+          
           {reportCount > 1 ? (
             <label className="flex items-start gap-3 rounded-lg border bg-muted/40 p-3 cursor-pointer">
               <Checkbox
@@ -181,7 +177,6 @@ export function ResolveConfirmDialog({
           )}
 
           <FieldGroup className="space-y-3">
-            {/* Nhập nội dung cảnh báo nếu có WARN */}
             {hasWarn && (
               <Field>
                 <div className="flex items-center justify-between">
@@ -221,7 +216,7 @@ export function ResolveConfirmDialog({
                   disabled={isSubmitting}
                 />
                 <p className="text-[11px] text-destructive">
-                  * Tài khoản sẽ bị khoá không thời hạn cho đến khi được mở lại thủ công (D8).
+                  * Tài khoản sẽ bị khoá không thời hạn cho đến khi được mở lại thủ công.
                 </p>
               </Field>
             )}

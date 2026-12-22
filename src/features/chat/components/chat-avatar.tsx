@@ -4,7 +4,6 @@ import {
   AvatarImage,
   AvatarBadge,
 } from '@/components/ui/avatar'
-import { userById } from '../mocks/mock-chat'
 import type { ChatMember } from '../types/chat'
 
 const COLOR_PALETTES = [
@@ -49,9 +48,7 @@ export function ChatAvatar({
   online?: boolean
   empty?: boolean
 }) {
-  const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
-  const mock = isTestEnv && id ? userById(id) : null
-  const displayName = name || mock?.name || 'User'
+  const displayName = name || 'User'
 
   if (empty) {
     return (
@@ -62,8 +59,8 @@ export function ChatAvatar({
   }
 
   const initials = getInitials(displayName)
-  const color = mock?.color || getColorForName(displayName)
-  const isOnline = online ?? mock?.online
+  const color = getColorForName(displayName)
+  const isOnline = online
 
   return (
     <UiAvatar size={small ? 'sm' : 'default'} aria-label={displayName} className="relative">

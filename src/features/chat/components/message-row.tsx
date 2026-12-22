@@ -12,7 +12,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { formatTimeVN } from '@/lib/date-time'
 import { cn } from '@/lib/utils'
-import { userById } from '../mocks/mock-chat'
 import type { ChatMessage, MediaItem } from '../types/chat'
 import { AudioMessagePlayer } from './audio-message-player'
 import { ChatAvatar } from './chat-avatar'
@@ -62,7 +61,7 @@ export function MessageRow({
     ? 'Tôi'
     : partnerLocked
       ? 'Người dùng Nearby'
-      : userById(message.senderId)?.name || partnerName || 'Người dùng'
+      : partnerName || 'Người dùng'
   const isSending = message.status === 'SENDING'
   const isFailed = message.status === 'FAILED'
 
@@ -92,7 +91,7 @@ export function MessageRow({
         >
           {quoted && (
             <p className="mb-1.5 truncate border-l-2 border-current/40 pl-2 text-xs opacity-75">
-              {userById(quoted.senderId)?.name ?? 'Tin nhắn'}: {getQuotedSummary(quoted)}
+              Tin nhắn: {getQuotedSummary(quoted)}
             </p>
           )}
 
