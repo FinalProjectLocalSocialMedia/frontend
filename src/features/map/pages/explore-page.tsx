@@ -23,7 +23,6 @@ import { useUserLocation } from '../hooks/use-user-location'
 import { MAP_CONFIG } from '../lib/map-config'
 import type { GeoPoint, MapPlace, RadiusKm } from '../lib/types'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
 
 export default function ExplorePage() {
   const {
@@ -404,15 +403,8 @@ export default function ExplorePage() {
         </div>
 
         
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex items-end justify-between px-3 sm:px-4">
-          
-          <div
-            className={cn(
-              'pointer-events-auto transition-transform duration-300 ease-in-out',
-              Boolean(urlState.placeId || urlState.topic || urlState.searchQuery) &&
-                'lg:translate-x-[calc(clamp(20rem,33%,26rem)+0.75rem)]',
-            )}
-          >
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex items-end justify-end px-3 sm:px-4">
+          <div className="pointer-events-auto">
             <DensityLegend
               window={urlState.window}
               mode={urlState.densityMode}
@@ -420,9 +412,6 @@ export default function ExplorePage() {
               className="max-w-[220px]"
             />
           </div>
-
-  
-          {/* <PerformanceHUD metrics={metrics} /> */}
         </div>
       </GoogleMapsProvider>
     </div>

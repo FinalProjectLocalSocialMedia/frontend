@@ -299,10 +299,9 @@ export function PlaceMarkers({
   }
 
   const handleItemClick = (item: ClusterOrMarker) => {
-    // Nếu là cụm gộp nhiều marker và đang ở zoom < 18, phóng to vào tâm cụm để tách các marker ra
     if (item.members.length > 1 && currentZoom < CLUSTER_MAX_ZOOM && map) {
       map.panTo({ lat: item.center.latitude, lng: item.center.longitude })
-      map.setZoom(Math.min(MAP_CONFIG.MAX_ZOOM, Math.max(18, Math.floor(currentZoom) + 2)))
+      map.setZoom(Math.min(CLUSTER_MAX_ZOOM, Math.floor(currentZoom) + 3))
       return
     }
     onSelectPlace(item.primaryPlace.id)
