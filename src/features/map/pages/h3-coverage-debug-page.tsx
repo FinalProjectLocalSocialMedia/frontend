@@ -32,11 +32,9 @@ type CoverageAuditResult = {
 
 const DIRECT_LOCATION_SERVICE_URL = 'http://localhost:8083/api/v1/map/_debug/coverage'
 const ZOOM_BAND_PRESETS = [
-  { zoom: 9, expectedRes: 3 },
-  { zoom: 12, expectedRes: 4 },
-  { zoom: 13, expectedRes: 5 },
-  { zoom: 15, expectedRes: 6 },
-  { zoom: 17, expectedRes: 7 },
+  { zoom: 9, expectedRes: 4 },
+  { zoom: 12, expectedRes: 5 },
+  { zoom: 14, expectedRes: 6 },
 ] as const
 
 /**
@@ -120,6 +118,7 @@ export default function H3CoverageDebugPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [selectedHex, setSelectedHex] = useState<string | null>(null)
   const [hoveredHex, setHoveredHex] = useState<string | null>(null)
+  const [copiedAll, setCopiedAll] = useState(false)
 
   const fetchCoverage = useCallback(
     async (viewport: MapViewState) => {
@@ -324,6 +323,25 @@ export default function H3CoverageDebugPage() {
     if (!map) return
     setAutoFetch(true)
     map.setZoom(targetZoom)
+  }
+
+  const handleCopyAllHexes = async () => {
+    if (!coverage || coverage.cells.length === 0) return
+    const text = coverage.cells.join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = text
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    setCopiedAll(true)
+    window.setTimeout(() => setCopiedAll(false), 1800)
   }
 
   const inspectedHex = hoveredHex ?? selectedHex
@@ -583,6 +601,54 @@ export default function H3CoverageDebugPage() {
             <strong>Chú thích:</strong> Khung viền <span className="font-semibold text-red-600">đỏ</span> là
             chính xác viewport đã gửi lên API. Các lục giác{' '}
             <span className="font-semibold text-blue-600">xanh</span> là danh sách ô H3 backend trả về.
+          </div>
+
+          {/* Danh sách toàn bộ mã hex ô H3 trong viewport + nút copy nhanh */}
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="font-semibold text-slate-700">
+                Mã hex các ô H3 ({coverage?.cells.length ?? 0})
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleCopyAllHexes()}
+                disabled={!coverage || coverage.cells.length === 0}
+                className={`rounded-md px-2 py-1 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  copiedAll
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-800 text-white hover:bg-slate-700'
+                }`}
+              >
+                {copiedAll ? 'Đã copy!' : 'Copy tất cả'}
+              </button>
+            </div>
+            {coverage && coverage.cells.length > 0 ? (
+              <div className="max-h-40 overflow-y-auto rounded border border-slate-200 bg-white p-1.5 font-mono text-[11px] text-slate-700">
+                <div className="flex flex-wrap gap-1">
+                  {coverage.cells.map((hex) => {
+                    const isActive = hex === selectedHex || hex === hoveredHex
+                    return (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() => setSelectedHex((prev) => (prev === hex ? null : hex))}
+                        onMouseEnter={() => setHoveredHex(hex)}
+                        onMouseLeave={() => setHoveredHex((prev) => (prev === hex ? null : prev))}
+                        className={`rounded px-1.5 py-0.5 text-left transition ${
+                          isActive
+                            ? 'bg-amber-100 font-semibold text-amber-900 ring-1 ring-amber-400'
+                            : 'bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700'
+                        }`}
+                      >
+                        {hex}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="text-[11px] text-slate-500">Chưa có danh sách ô H3 nào.</div>
+            )}
           </div>
         </div>
       </div>

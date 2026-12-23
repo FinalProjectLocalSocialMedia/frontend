@@ -142,7 +142,7 @@ export function ContentReportDetailPage() {
         }
       />
 
-      {/* Thông báo thành công nếu vừa xử lý */}
+      
       {actionSuccessMessage && (
         <Alert className="border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200">
           <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
@@ -151,7 +151,7 @@ export function ContentReportDetailPage() {
         </Alert>
       )}
 
-      {/* Cảnh báo xung đột 409 hoặc lỗi */}
+      
       {conflictError && (
         <Alert
           variant={isConflict ? 'default' : 'destructive'}
@@ -169,7 +169,6 @@ export function ContentReportDetailPage() {
         </Alert>
       )}
 
-      {/* Cảnh báo nếu có nhiều báo cáo trùng đối tượng (D7) */}
       {report.reportCount > 1 && (
         <Alert className="border-sky-500/30 bg-sky-500/10 text-sky-950 dark:text-sky-200">
           <Flame className="size-4 text-sky-600 dark:text-sky-400" />
@@ -198,11 +197,11 @@ export function ContentReportDetailPage() {
         currentReportId={report.id}
       />
 
-      {/* Grid 2 cột: Cột chính (Nội dung & Lịch sử) - Cột phụ (Quyết định xử lý & Lịch sử chế tài) */}
+      
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* CỘT CHÍNH */}
+        
         <div className="space-y-6 lg:col-span-7 xl:col-span-8">
-          {/* Card Thông tin người báo cáo và lý do */}
+          
           <Card>
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -225,7 +224,7 @@ export function ContentReportDetailPage() {
 
             <CardContent className="space-y-4 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-3">
-                {/* Người gửi báo cáo */}
+                
                 <div className="space-y-1.5">
                   <span className="text-xs font-semibold text-muted-foreground uppercase">
                     Người gửi báo cáo
@@ -247,7 +246,7 @@ export function ContentReportDetailPage() {
                   </div>
                 </div>
 
-                {/* Lý do báo cáo */}
+                
                 <div className="space-y-1">
                   <span className="text-xs font-semibold text-muted-foreground uppercase">
                     Lý do báo cáo
@@ -277,16 +276,16 @@ export function ContentReportDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Xem trước nội dung bị khiếu nại */}
+          
           <ContentPreview target={report.target} />
 
-          {/* Lịch sử xử lý / Nhật ký */}
+          
           <ReportTimeline history={report.history} />
         </div>
 
-        {/* CỘT PHỤ */}
+        
         <div className="space-y-6 lg:col-span-5 xl:col-span-4">
-          {/* Panel Hành động kiểm duyệt */}
+          
           <ActionPanel
             report={report}
             onSubmit={handleResolve}
@@ -294,7 +293,7 @@ export function ContentReportDetailPage() {
             readOnly={!isPending || isConflict}
           />
 
-          {/* Lịch sử chế tài trước đây của chủ thể vi phạm */}
+          
           {report.sanctions && report.sanctions.length > 0 && (
             <Card className="border-border">
               <CardHeader className="pb-3">
@@ -334,7 +333,7 @@ export function ContentReportDetailPage() {
             </Card>
           )}
 
-          {/* Quy chuẩn cộng đồng tóm tắt */}
+          
           <Card className="bg-muted/30 border-dashed">
             <CardHeader className="pb-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">

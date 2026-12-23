@@ -12,6 +12,7 @@ export type BaseMapProps = {
   minZoom?: number
   maxZoom?: number
   mapId?: string
+  colorScheme?: 'LIGHT' | 'DARK' | 'FOLLOW_SYSTEM'
   className?: string
   children?: ReactNode
   onMapReady?: (map: google.maps.Map | null) => void
@@ -99,6 +100,7 @@ export function BaseMap({
   minZoom = MIN_ZOOM,
   maxZoom = MAX_ZOOM,
   mapId = VITE_GOOGLE_MAPS_ID,
+  colorScheme = 'LIGHT',
   className = 'w-full h-full min-h-[400px]',
   children,
   onIdle,
@@ -154,18 +156,20 @@ export function BaseMap({
     <MapContextProvider value={contextValue}>
       <div className={`relative ${className}`}>
         <Map
+          key={colorScheme}
           defaultCenter={{ lat: center.latitude, lng: center.longitude }}
           defaultZoom={zoom}
           minZoom={minZoom}
           maxZoom={maxZoom}
           mapId={mapId}
+          colorScheme={colorScheme}
           gestureHandling="greedy"
           clickableIcons={false}
           disableDefaultUI={false}
           zoomControl={true}
-          mapTypeControl={true}
-          streetViewControl={true}
-          fullscreenControl={true}
+          mapTypeControl={false}
+          streetViewControl={false}
+          fullscreenControl={false}
           className="size-full"
         >
           <MapSynchronizer

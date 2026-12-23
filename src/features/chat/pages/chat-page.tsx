@@ -5,7 +5,6 @@ import { useIsDesktop } from '@/hooks/use-media-query'
 import type { StagedMediaBatch } from '@/hooks/use-staged-media'
 import { useAuth } from '@/features/auth/context/auth-context'
 import { cn } from '@/lib/utils'
-import { defaultChatState, loadChatState, resetChatState, saveChatState } from '../mocks/mock-chat'
 import { chatApi } from '../api/chat-api'
 import { uploadChatMediaBatch } from '../api/chat-upload-api'
 import { useChatSocket } from '../hooks/use-chat-socket'
@@ -22,28 +21,14 @@ import { ConversationList } from '../components/conversation-list'
 import { DetailsPanel } from '../components/details-panel'
 import { NewChatDialog } from '../components/new-chat-dialog'
 
-const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
-
-/** Kiểm tra xem một ID có phải là UUID chuẩn (từ backend DB) hay không */
 function isUuid(id: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
 }
 
 export function ChatPage() {
   const { user, isAuthenticated, isLoading } = useAuth()
-  const [state, setState] = useState<ChatState>(() => {
-    if (isTestEnv) {
-      return loadChatState()
-    }
-    return { conversations: [], messages: [] }
-  })
-  const [activeId, setActiveId] = useState<string | null>(() => {
-    if (isTestEnv) {
-      const initial = loadChatState()
-      return initial.conversations[0]?.id ?? null
-    }
-    return null
-  })
+  const [state, setState] = useState<ChatState>({ conversations: [], messages: [] })
+  const [activeId, setActiveId] = useState<string | null>(null)
   const [mobileChatOpen, setMobileChatOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -53,38 +38,11 @@ export function ChatPage() {
   const isDesktop = useIsDesktop()
   const sendReadRef = useRef<((messageId: string, conversationId?: string) => void) | null>(null)
 
-  // Xoá sạch mock chat đã lưu trong localStorage ở môi trường thực tế
-  useEffect(() => {
-    if (!isTestEnv && typeof window !== 'undefined') {
-      window.localStorage.removeItem('nearby-chat-demo-v1')
-    }
-  }, [])
-
-  // Tự động lưu mock state cho vitest test runner
-  useEffect(() => {
-    if (isTestEnv && !isLoading) {
-      saveChatState(state)
-    }
-  }, [state, isLoading])
-
-  // Xử lý nạp dữ liệu phù hợp theo trạng thái đăng nhập
-  useEffect(() => {
-    if (isLoading) return
-
-    if (!isAuthenticated && isTestEnv) {
-      const mock = loadChatState()
-      setState(mock)
-      setActiveId((prev) => prev ?? mock.conversations[0]?.id ?? null)
-    }
-  }, [isAuthenticated, isLoading])
-
-  // Lấy cuộc trò chuyện đang chọn
   const active = state.conversations.find((c) => c.id === activeId) ?? null
   const activeMessages = state.messages.filter((m) => m.conversationId === active?.id)
 
-  // 1. Tải danh sách cuộc trò chuyện thực tế từ Backend khi người dùng đã đăng nhập
   const fetchBackendConversations = useCallback(async () => {
-    if (!isAuthenticated || !user?.id || isTestEnv) return
+    if (!isAuthenticated || !user?.id) return
 
     try {
       const summaries = await chatApi.getConversations()
@@ -182,7 +140,7 @@ export function ChatPage() {
 
   // 2. Tải lịch sử tin nhắn khi mở 1 cuộc trò chuyện từ Backend
   useEffect(() => {
-    if (!activeId || !isUuid(activeId) || !isAuthenticated || !user?.id || isTestEnv) return
+    if (!activeId || !isUuid(activeId) || !isAuthenticated || !user?.id) return
 
     chatApi
       .getMessages(activeId)
@@ -537,29 +495,6 @@ export function ChatPage() {
         }))
         stagedBatch?.releaseUrls()
       }
-
-      if (isTestEnv) {
-        if (convId.endsWith('-chat') || convId === 'cau-giay' || convId === 'design') {
-          const otherId = active.memberIds.find((id) => id !== 'me') ?? 'linh'
-          setTimeout(() => {
-            const replies = [
-              'Mình vừa nhận được tin của bạn!',
-              'Tuyệt vời, hẹn gặp bạn lát nữa nhé.',
-              'Đồng ý nhé, mình sẽ chuẩn bị trước.',
-              'Cảm ơn bạn đã thông tin!',
-            ]
-            const randomReply = replies[Math.floor(Math.random() * replies.length)]
-            const autoMsg: ChatMessage = {
-              id: `reply-${Date.now()}`,
-              conversationId: convId,
-              senderId: otherId,
-              text: randomReply,
-              createdAt: new Date().toISOString(),
-            }
-            setState((s) => ({ ...s, messages: [...s.messages, autoMsg] }))
-          }, 1500)
-        }
-      }
     }
   }
 
@@ -691,11 +626,9 @@ export function ChatPage() {
     toast.success('Cuộc trò chuyện đã được xóa')
   }
 
-  function resetDemo() {
-    resetChatState()
-    const fresh = defaultChatState()
-    setState(fresh)
-    setActiveId(fresh.conversations[0]?.id ?? null)
+  function resetChat() {
+    setState({ conversations: [], messages: [] })
+    setActiveId(null)
     setMobileChatOpen(false)
     setDetailsOpen(false)
   }
@@ -716,7 +649,7 @@ export function ChatPage() {
           onQueryChange={setQuery}
           onSelect={selectConversation}
           onCreateGroup={() => setNewChatOpen(true)}
-          onReset={resetDemo}
+          onReset={resetChat}
           isRealtimeConnected={isAuthenticated ? isConnected : undefined}
           onSelectUser={handleStartDirect}
           currentUserId={user?.id}

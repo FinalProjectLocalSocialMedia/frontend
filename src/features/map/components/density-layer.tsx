@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useDeckLayers } from '@/components/map/deck-overlay'
-import { buildHeatmapLayer, radiusPixelsForZoom } from '@/components/map/heatmap-layers'
+import {
+  buildHeatmapLayer,
+  intensityForZoom,
+  opacityForZoom,
+  radiusPixelsForZoom,
+} from '@/components/map/heatmap-layers'
 import type { HeatPointsResponse, MapViewState } from '../lib/types'
 import { DensityStatus } from './density-status'
 
@@ -17,13 +22,9 @@ export type DensityLayerProps = {
   onDensityLoaded?: (pointCount: number, totalPosts: number, resolution: number) => void
 }
 
-/**
- * Lớp hiển thị mật độ hoạt động dạng Heatmap trên Google Map.
- * - Nhận dữ liệu điểm nhiệt đã gộp từ /map/viewport (ExplorePage)
- * - Đăng ký duy nhất layer 'density' vào GoogleMapsOverlay thông qua useDeckLayers
- * - Tính radiusPixels theo mức zoom và vĩ độ hiện tại
- * - Đo lường thời gian 'map:density-first-paint' và hiển thị trạng thái qua DensityStatus
- */
+
+ // Lớp hiển thị mật độ hoạt động dạng Heatmap trên Google Map.
+
 export function DensityLayer({
   viewport,
   heatData,
@@ -55,9 +56,13 @@ export function DensityLayer({
 
     try {
       const radiusPixels = radiusPixelsForZoom(viewport.zoom, viewport.center.latitude)
+      const intensity = intensityForZoom(viewport.zoom, heatData.points)
+      const opacity = opacityForZoom(viewport.zoom)
       return buildHeatmapLayer(heatData.points, {
         id: 'density-heatmap',
         radiusPixels,
+        intensity,
+        opacity,
       })
     } catch (err) {
       console.error('Lỗi khi dựng HeatmapLayer:', err)

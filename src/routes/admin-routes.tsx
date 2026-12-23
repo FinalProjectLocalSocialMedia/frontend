@@ -22,10 +22,6 @@ import { DashboardPage } from '../features/admin/pages/dashboard-page'
 import { UserDetailPage } from '../features/admin/pages/user-detail-page'
 import { UsersPage } from '../features/admin/pages/users-page'
 
-/**
- * Root Router cho toàn bộ khu vực Quản trị & Kiểm duyệt (`/admin/*`).
- * Cung cấp QueryClient độc lập, AuthProvider khôi phục phiên và bảo vệ quyền hạn.
- */
 export default function AdminRoutes() {
   const [queryClient] = useState(createAdminQueryClient)
 
@@ -45,7 +41,6 @@ export default function AdminRoutes() {
               }
             >
               <Route element={<AdminLayout />}>
-                {/* Trang gốc /admin tự động chuyển hướng theo vai trò (mục 5.3) */}
                 <Route index element={<AdminIndexRedirect />} />
 
                 {/* Nhóm Kiểm duyệt: Báo cáo vi phạm  */}
@@ -73,20 +68,9 @@ export default function AdminRoutes() {
                   <Route path="users/:id" element={<UserDetailPage />} />
                 </Route>
 
-                {/* Nhóm Quản trị: Địa điểm  */}
-                <Route element={<RequirePermission permission="locations.manage" />}>
-                  <Route
-                    path="locations"
-                    element={
-                      <ComingSoon
-                        title="Quản lý địa điểm"
-                        description="Danh mục địa điểm, toạ độ địa lý và bán kính hoạt động."
-                        phaseText="Chức năng quản lý địa điểm sẽ được hoàn thiện ở Pha 8."
-                      />
-                    }
-                  />
-                </Route>
-                <Route path="*" element={<AdminNotFoundPage />} />
+               
+                
+                
               </Route>
             </Route>
 

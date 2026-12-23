@@ -33,7 +33,6 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getDisplayName } from '@/features/auth/types/auth'
-import { SEED_AUTHORS } from '@/features/map/api/mock/seed'
 import { useLikedPosts, useSavedPosts, useUserPosts } from '@/features/post/api/post-queries'
 import { PostCard } from '@/features/post/components/post-card'
 import { useAuth } from '@/lib/auth-context'
@@ -122,10 +121,6 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
   const isActualOwn = isOwnProfile && (!userId || userId === authUser?.id || userId === 'me')
   const targetUserId = isActualOwn ? authUser?.id : userId
 
-  const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
-  const seedAuthor =
-    isTestEnv && !isActualOwn && userId ? SEED_AUTHORS.find((a) => a.id === userId) : undefined
-
   const [tab, setTab] = useState('Posts')
   const [editOpen, setEditOpen] = useState(false)
   const [blockOpen, setBlockOpen] = useState(false)
@@ -142,7 +137,7 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
   const hasBlockRelation = !isActualOwn && (isBlocking || isBlocked)
   const canLoadPosts =
     Boolean(targetUserId) &&
-    (isActualOwn || (publicProfileQuery.isSuccess && !hasBlockRelation) || Boolean(seedAuthor))
+    (isActualOwn || (publicProfileQuery.isSuccess && !hasBlockRelation))
 
   const postsQuery = useUserPosts(targetUserId, canLoadPosts)
   const likedQuery = useLikedPosts(isActualOwn && activeTab === 'Liked')
@@ -158,7 +153,7 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
 
   const displayName = isActualOwn
     ? publicProfile?.fullName || authDisplayName || profile.name
-    : publicProfile?.fullName || seedAuthor?.displayName || (userId ? 'Người dùng' : profile.name)
+    : publicProfile?.fullName || (userId ? 'Người dùng' : profile.name)
 
   const displayUsername = isActualOwn
     ? authUser?.email
@@ -168,13 +163,13 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
 
   const displayAvatarUrl = isActualOwn
     ? publicProfile?.avatarUrl || authAvatarUrl || profile.avatarUrl
-    : publicProfile?.avatarUrl || seedAuthor?.avatarUrl || undefined
+    : publicProfile?.avatarUrl || undefined
 
   const displayBio = isActualOwn
     ? publicProfile?.bio ?? authBio ?? (authUser ? 'Chưa có tiểu sử giới thiệu.' : profile.bio)
     : hasBlockRelation
       ? ''
-      : publicProfile?.bio ?? (seedAuthor ? 'Thành viên cộng đồng Nearby.' : '')
+      : publicProfile?.bio ?? ''
 
   const displayLocation = isActualOwn ? profile.location : ''
   const followersCount = publicProfile?.followerCount ?? (isActualOwn && !authUser ? profile.followers : 0)
@@ -252,8 +247,8 @@ function ProfilePageContent({ profile = ownerProfile, isOwnProfile = true }: Pro
     }
   }
 
-  const showOtherProfileLoading = !isActualOwn && Boolean(targetUserId) && publicProfileQuery.isPending && !seedAuthor
-  const showOtherProfileError = !isActualOwn && Boolean(targetUserId) && publicProfileQuery.isError && !seedAuthor
+  const showOtherProfileLoading = !isActualOwn && Boolean(targetUserId) && publicProfileQuery.isPending
+  const showOtherProfileError = !isActualOwn && Boolean(targetUserId) && publicProfileQuery.isError
   const isUnavailableError =
     showOtherProfileError &&
     isAxiosError(publicProfileQuery.error) &&

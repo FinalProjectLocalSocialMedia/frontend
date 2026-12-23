@@ -7,8 +7,6 @@ export const VITE_CLOUDINARY_API_KEY = import.meta.env.VITE_CLOUDINARY_API_KEY
 
 
 export const VITE_GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY 
-export const VITE_GOOGLE_MAPS_ID = import.meta.env.VITE_GOOGLE_MAPS_ID 
-
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const VITE_GOOGLE_MAPS_ID = import.meta.env.VITE_GOOGLE_MAPS_ID
 
 

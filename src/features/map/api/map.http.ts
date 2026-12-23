@@ -1,24 +1,11 @@
 import { apiClient } from '@/lib/api-client'
 import type {
-  DensityQuery,
-  DensityResponse,
-  HeatPointsQuery,
-  HeatPointsResponse,
-  MapPlace,
   MapSearchQuery,
   MapViewportQuery,
   MapViewportResponse,
-  PageResponse,
   PlaceDetailResponse,
-  PlaceMarkersQuery,
   PlacePostsQuery,
-  PlaceSummary,
-  PostCardData,
   SearchResponse,
-  TopicFeedQuery,
-  TopicMarker,
-  TopicMarkersQuery,
-  Uuid,
 } from '../lib/types'
 import type { MapService, RequestOptions, SearchService } from './map.service'
 
@@ -41,41 +28,6 @@ export const httpMapService: MapService = {
     return response.data
   },
 
-  // async getPlaceMarkers(q: PlaceMarkersQuery, o?: RequestOptions): Promise<MapPlace[]> {
-  //   const viewport = await this.getViewport(
-  //     {
-  //       bounds: q.bounds,
-  //       zoom: q.zoom,
-  //       window: q.window,
-  //       placeLimit: q.limit,
-  //       heatLimit: 1,
-  //       includePlaces: true,
-  //     },
-  //     o,
-  //   )
-  //   return viewport.places
-  // },
-
-  // async getHeatPoints(q: HeatPointsQuery, o?: RequestOptions): Promise<HeatPointsResponse> {
-  //   const viewport = await this.getViewport(
-  //     {
-  //       bounds: q.bounds,
-  //       zoom: q.zoom,
-  //       window: q.window,
-  //       placeLimit: 1,
-  //       heatLimit: q.limit,
-  //       includePlaces: false,
-  //     },
-  //     o,
-  //   )
-  //   return {
-  //     points: viewport.heatPoints,
-  //     maxWeight: viewport.maxWeight,
-  //     totalPosts: viewport.totalPosts,
-  //     window: viewport.window,
-  //     generatedAt: viewport.generatedAt,
-  //   }
-  // },
   async getPlaceDetail(q: PlacePostsQuery, o?: RequestOptions): Promise<PlaceDetailResponse> {
     let timeParam: string | undefined = undefined
     let dateParam: string | undefined = undefined
@@ -105,36 +57,6 @@ export const httpMapService: MapService = {
     )
     return response.data
   },
-
-  // async getPlacePosts(q: PlacePostsQuery, o?: RequestOptions): Promise<PageResponse<PostCardData>> {
-  //   const detail = await this.getPlaceDetail({ ...q, includeSummary: false }, o)
-  //   return detail.posts
-  // },
-
-  // Phương thức dự phòng cho getDensity cũ nếu có nơi nào còn tham chiếu
-  // async getDensity(q: DensityQuery, o?: RequestOptions): Promise<DensityResponse> {
-  //   const heat = await this.getHeatPoints(
-  //     {
-  //       bounds: q.bounds,
-  //       zoom: 14,
-  //       window: q.window,
-  //       limit: 1000,
-  //     },
-  //     o,
-  //   )
-
-  //   return {
-  //     resolution: q.resolution,
-  //     window: q.window,
-  //     cells: heat.points.map((p) => ({
-  //       h3Index: '',
-  //       count: p.weight,
-  //     })),
-  //     maxCount: heat.maxWeight,
-  //     totalPosts: heat.totalPosts,
-  //     generatedAt: heat.generatedAt,
-  //   }
-  // },
 }
 
 export const httpSearchService: SearchService = {
@@ -166,29 +88,3 @@ export const httpSearchService: SearchService = {
     return response.data
   },
 }
-
-
-// export const httpFeedService: FeedService = {
-//   async getTopicFeed(q: TopicFeedQuery, o?: RequestOptions): Promise<PageResponse<PostCardData>> {
-//     if (q.scope.kind === 'place') {
-//       return httpMapService.getPlacePosts(
-//         {
-//           placeId: q.scope.placeId,
-//           topic: q.topic,
-//           time: q.time,
-//           sort: q.sort,
-//           page: q.page,
-//           pageSize: q.pageSize,
-//         },
-//         o,
-//       )
-//     }
-
-//     return {
-//       items: [],
-//       page: q.page,
-//       pageSize: q.pageSize,
-//       total: 0,
-//     }
-//   },
-// }

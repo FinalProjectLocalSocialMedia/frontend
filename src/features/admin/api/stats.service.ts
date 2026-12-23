@@ -1,4 +1,3 @@
-import { USE_MOCK } from '@/features/admin-moderation/lib/constants'
 import type {
   PostStats,
   RequestOptions,
@@ -7,7 +6,6 @@ import type {
   TrendingPost,
 } from '@/features/admin-moderation/lib/types'
 import { httpStatsService } from './stats.http'
-import { mockStatsService } from './stats.mock'
 
 export interface StatsService {
   getPostStats(range?: StatsRange, options?: RequestOptions): Promise<PostStats>
@@ -23,4 +21,4 @@ export interface StatsService {
   ): Promise<TrendingPost[]>
 }
 
-export const statsService: StatsService = USE_MOCK ? mockStatsService : httpStatsService
+export const statsService: StatsService = httpStatsService

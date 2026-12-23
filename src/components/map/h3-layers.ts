@@ -2,7 +2,6 @@ import { H3HexagonLayer } from '@deck.gl/geo-layers'
 
 export type ColorRGBA = [number, number, number, number]
 
-/** Dải màu mật độ 5 mức: vàng nhạt → cam → đỏ đậm (độ trong suốt alpha 120-180 / 0.47-0.70) */
 export const DENSITY_COLOR_RAMP: readonly ColorRGBA[] = [
   [254, 240, 138, 120], // Mức 1: Vàng nhạt
   [253, 186, 116, 135], // Mức 2: Vàng cam
@@ -31,10 +30,8 @@ export function zoomToResolution(zoom: number): number {
   return Math.min(targetRes, STORED_H3_RESOLUTION)
 }
 
-/**
- * Ánh xạ tỉ lệ count/maxCount theo thang căn bậc hai (sqrt) sang dải màu RGBA 5 mức.
- * Nếu isDimmed là true (ví dụ: ô nằm ngoài bán kính quan tâm), alpha sẽ giảm còn ~35% (alpha * 0.35).
- */
+// Ánh xạ tỉ lệ count/maxCount theo thang căn bậc hai (sqrt) sang dải màu RGBA 5 mức.
+
 export function getDensityColor(
   count: number,
   maxCount: number,

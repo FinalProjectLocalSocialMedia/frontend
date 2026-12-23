@@ -9,13 +9,6 @@ export type PostCardCompactProps = {
   onClick?: () => void
 }
 
-/**
- * Thẻ bài viết dạng thu gọn (PostCardCompact) dùng trong modal địa điểm và modal topic (mục 6.4, 6.5).
- * - Hiển thị avatar, tên tác giả, thời gian đăng tương đối bằng tiếng Việt
- * - Hiển thị ảnh đầu tiên với tỷ lệ 4:3 (lazy load) nếu bài viết có hình ảnh
- * - Trích đoạn nội dung tối đa 3 dòng
- * - Tuân thủ nghiêm ngặt quy tắc R3: Đối tượng bài viết tuyệt đối không chứa toạ độ địa lý
- */
 export function PostCardCompact({ post, onClick }: PostCardCompactProps) {
   const location = useLocation()
   const relativeTime = formatRelativeVi(post.createdAt)

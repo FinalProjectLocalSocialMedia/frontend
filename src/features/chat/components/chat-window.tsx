@@ -16,7 +16,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useStagedMedia, type StagedMediaBatch } from '@/hooks/use-staged-media'
-import { userById } from '../mocks/mock-chat'
 import type { ChatMessage, Conversation, MediaItem } from '../types/chat'
 import { ChatAvatar, GroupAvatars } from './chat-avatar'
 import { MessageRow } from './message-row'
@@ -65,8 +64,6 @@ export function ChatWindow({
   })
 
   const otherId = conversation.memberIds.find((id) => id !== 'me' && id !== currentUserId) ?? 'me'
-  const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
-  const other = isTestEnv ? userById(otherId) : null
   const memberById = new Map((conversation.members ?? []).map((m) => [m.id, m]))
   const isGroup = conversation.kind === 'group'
   const term = search.trim().toLowerCase()
@@ -156,7 +153,7 @@ export function ChatWindow({
               id={otherId}
               name={conversation.name}
               avatarUrl={conversation.partnerLocked ? undefined : (conversation.avatarUrl ?? undefined)}
-              online={conversation.partnerLocked ? false : other?.online}
+              online={false}
               empty={Boolean(conversation.partnerLocked)}
             />
           )}
@@ -167,16 +164,9 @@ export function ChatWindow({
             </h2>
             {!conversation.partnerLocked && (
               <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                {conversation.kind === 'group' ? (
-                  `${conversation.memberIds.length} thành viên`
-                ) : other?.online ? (
-                  <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                    <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Đang hoạt động
-                  </span>
-                ) : (
-                  (other?.lastSeen ?? 'Trực tuyến gần đây')
-                )}
+                {conversation.kind === 'group'
+                  ? `${conversation.memberIds.length} thành viên`
+                  : 'Trực tuyến gần đây'}
               </p>
             )}
           </div>
@@ -270,7 +260,6 @@ export function ChatWindow({
           <span className="truncate">
             Đang trả lời{' '}
             {memberById.get(reply.senderId)?.fullName ||
-              userById(reply.senderId)?.name ||
               (isGroup ? 'Thành viên' : conversation.name)}
             : {reply.text || reply.attachmentLabel || 'Tệp đính kèm'}
           </span>

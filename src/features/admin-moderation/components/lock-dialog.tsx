@@ -140,7 +140,6 @@ export function LockDialog({ open, onOpenChange, user, onSubmit }: LockDialogPro
             </div>
           </div>
 
-          {/* Cảnh báo tính chất khoá không thời hạn (D8) */}
           <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive flex gap-2">
             <AlertCircle className="size-4 shrink-0 mt-0.5" />
             <div className="leading-relaxed">

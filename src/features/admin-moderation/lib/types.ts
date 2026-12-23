@@ -1,42 +1,26 @@
-/**
- * Kiểu dữ liệu dùng chung cho admin & moderation (mục 6 của docs/admin-moderator-plan.md).
- * Bám `backend/db_schema.sql`; chú thích `// table.column` chỉ nguồn gốc của trường.
- * Kiểu riêng của từng feature (locations, config, stats, heatmap, ...) nằm trong `*.types.ts`
- * của feature đó ở các pha sau.
- */
-
 export type Uuid = string
-/** timestamptz → chuỗi ISO 8601 */
 export type IsoDateTime = string
 
-// ===== Enum bám CHECK constraint =====
-export type UserStatus = 'ACTIVE' | 'LOCKED' // users.status
-/** Suy ra từ bảng con: admins / moderators / normal_users. */
+export type UserStatus = 'ACTIVE' | 'LOCKED'
 export type Role = 'ADMIN' | 'MODERATOR' | 'NORMAL_USER' | 'USER'
-/** Vai trò được phép vào khu vực quản trị. */
 export type StaffRole = 'ADMIN' | 'MODERATOR'
-export type ReportTargetType = 'POST' | 'COMMENT' | 'USER' // reports.target_type
-export type ReportStatus = 'PENDING' | 'RESOLVED' | 'REJECTED' // reports.status
+export type ReportTargetType = 'POST' | 'COMMENT' | 'USER'
+export type ReportStatus = 'PENDING' | 'RESOLVED' | 'REJECTED'
 export type NotificationType =
-  // notifications.notification_type
   | 'LIKE'
   | 'COMMENT'
   | 'FOLLOW'
   | 'CHAT'
   | 'REPORT_RESULT'
   | 'WARNING'
-  | 'ACCOUNT_LOCKED' // thông báo cho người dùng (S4)
-  | 'REPORT_CREATED' // thông báo cho staff khi có báo cáo mới (S4)
-export type InteractionType = 'VIEW' | 'LIKE' | 'COMMENT' | 'SHARE' | 'SAVE' // interaction_types.name (seed)
-export type PostStatus = 'ACTIVE' | 'HIDDEN' | 'REMOVED' // posts.status / comments.status (S5, S6)
+  | 'ACCOUNT_LOCKED'
+  | 'REPORT_CREATED'
+export type InteractionType = 'VIEW' | 'LIKE' | 'COMMENT' | 'SHARE' | 'SAVE'
+export type PostStatus = 'ACTIVE' | 'HIDDEN' | 'REMOVED'
 
-// ===== Địa lý =====
-// DB: geography(Point,4326), WKT là POINT(lng lat). DTO luôn trả tên trường rõ ràng để khỏi nhầm thứ tự.
 export type GeoPoint = { latitude: number; longitude: number }
 
-// ===== Tham chiếu nhẹ =====
-export type UserRef = { id: Uuid; displayName: string; email?: string; avatarUrl?: string; status?: UserStatus } // normal_users.full_name / avatar_url
-/** admin/moderator không có tên hiển thị → dùng email (D13). */
+export type UserRef = { id: Uuid; displayName: string; email?: string; avatarUrl?: string; status?: UserStatus }
 export type StaffRef = { id: Uuid; email: string; role: StaffRole }
 export type Paginated<T> = { items: T[]; page: number; pageSize: number; total: number }
 
@@ -51,38 +35,35 @@ export type StaffActivityStats = {
   commentsHidden: number
 }
 
-// ===== Người dùng (users + bảng con) =====
 export type AdminUserListItem = {
-  id: Uuid // users.id
+  id: Uuid
   role: Role
-  status: UserStatus // users.status
-  email?: string // users.email — chỉ khi có quyền users.pii.read
-  phoneNumber?: string // users.phone_number — như trên
+  status: UserStatus
+  email?: string
+  phoneNumber?: string
   createdAt: IsoDateTime
   updatedAt: IsoDateTime
-  deletedAt?: IsoDateTime // xoá mềm (S7)
-  displayName: string // normal_users.full_name; staff: email
-  avatarUrl?: string // normal_users.avatar_url
-  moderator?: { grantedAt: IsoDateTime; grantedByAdminId: Uuid } // moderators.granted_at / granted_admin_id
-  stats?: { posts: number; reportsAgainst: number; warnings: number } // tổng hợp phía backend (S3)
-  staffStats?: StaffActivityStats // chỉ số hoạt động kiểm duyệt cho ADMIN / MODERATOR
+  deletedAt?: IsoDateTime
+  displayName: string
+  avatarUrl?: string
+  moderator?: { grantedAt: IsoDateTime; grantedByAdminId: Uuid }
+  stats?: { posts: number; reportsAgainst: number; warnings: number }
+  staffStats?: StaffActivityStats
 }
 
-export type SanctionType = 'WARN' | 'LOCK' // account_sanctions.type (S3)
+export type SanctionType = 'WARN' | 'LOCK'
 export type SanctionRecord = {
-  // account_sanctions
   id: Uuid
   userId: Uuid
   type: SanctionType
-  reason: string // WARN: nội dung cảnh báo · LOCK: lý do khoá (≤ 255)
-  reportId?: Uuid // account_sanctions.report_id
+  reason: string
+  reportId?: Uuid
   issuedBy: StaffRef
   issuedAt: IsoDateTime
   liftedAt?: IsoDateTime
   liftedBy?: StaffRef
-  liftNote?: string // chỉ LOCK; không có liftedAt = đang bị khoá
+  liftNote?: string
 }
-/** = bản ghi LOCK chưa mở; KHÔNG có hạn (D8). */
 export type LockInfo = {
   sanctionId: Uuid
   reason: string
@@ -92,13 +73,12 @@ export type LockInfo = {
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 export type AdminUserDetail = AdminUserListItem & {
   profile?: {
-    // normal_users.*
     bio: string
     dateOfBirth?: string
     gender: Gender
   }
-  lock?: LockInfo // có khi status = 'LOCKED'
-  sanctions?: SanctionRecord[] // lịch sử cảnh báo/khoá (mới nhất trước)
+  lock?: LockInfo
+  sanctions?: SanctionRecord[]
 }
 export type CreateUserInput =
   | {
@@ -114,7 +94,7 @@ export type CreateUserInput =
       gender: Gender
     }
   }
-  | { role: 'MODERATOR'; email: string; password: string; phoneNumber: string } // S11: không có permission level
+  | { role: 'MODERATOR'; email: string; password: string; phoneNumber: string }
   | { role: 'ADMIN'; email: string; password: string; phoneNumber: string }
 export type UpdateUserInput = Partial<{
   email: string
@@ -125,9 +105,9 @@ export type EvidenceAttachment = {
   evidenceType?: 'POST' | 'COMMENT'
   evidenceId?: Uuid
 }
-export type LockUserInput = { reason: string } & EvidenceAttachment // bắt buộc; không có hạn (D8)
+export type LockUserInput = { reason: string } & EvidenceAttachment
 export type UnlockUserInput = { note?: string }
-export type WarnUserInput = { message: string } & EvidenceAttachment // ≤ 255 (notifications.content)
+export type WarnUserInput = { message: string } & EvidenceAttachment
 
 export type UserListParams = {
   q?: string
@@ -139,7 +119,6 @@ export type UserListParams = {
   pageSize?: number
 }
 
-// ===== Người dùng bị báo cáo (Flagged Accounts - Pha 4) =====
 export type FlaggedAccount = {
   user: UserRef & { status: UserStatus; role?: Role; email?: string }
   pendingReports: number
@@ -157,20 +136,18 @@ export type FlaggedAccountsParams = {
   pageSize?: number
 }
 
-// ===== Báo cáo (reports) =====
 export type ReportListItem = {
   id: Uuid
-  targetType: ReportTargetType // reports.target_type
-  targetId: string // reports.target_id (varchar — id của post/comment/user)
-  reason: string // reports.reason (map nhãn bằng REPORT_REASONS; chuỗi lạ hiển thị nguyên văn; không có priority — S2)
+  targetType: ReportTargetType
+  targetId: string
+  reason: string
   status: ReportStatus
   reportedAt: IsoDateTime
-  handledAt?: IsoDateTime // S1
-  reporter: UserRef // reports.reporter_id → normal_users
-  targetSummary: { text?: string; owner?: UserRef } // preview ngắn + chủ đối tượng (backend join)
-  reportCount: number // số báo cáo cùng (targetType, targetId)
+  handledAt?: IsoDateTime
+  reporter: UserRef
+  targetSummary: { text?: string; owner?: UserRef }
+  reportCount: number
 }
-// S10: posts.content là TEXT (không giới hạn 255) — UI phải xử lý nội dung rất dài (cắt gọn + "Xem thêm").
 export type PostTarget = {
   type: 'POST'
   id: Uuid
@@ -180,17 +157,17 @@ export type PostTarget = {
   createdAt: IsoDateTime
   author: UserRef & { status: UserStatus }
   location: { id: Uuid; name: string } & GeoPoint
-  hashtags: string[] // post_hashtags → hashtags.name
+  hashtags: string[]
   counts: { views: number; likes: number; comments: number; shares: number; saves: number }
-  isShare: boolean // S6
+  isShare: boolean
 }
 export type CommentTarget = {
   type: 'COMMENT'
   id: Uuid
   status: PostStatus
-  postId: Uuid // S5
+  postId: Uuid
   content: string
-  media?: unknown /* comments.media jsonb */
+  media?: unknown
   createdAt: IsoDateTime
   author: UserRef & { status: UserStatus }
   parentCommentId?: Uuid
@@ -210,13 +187,13 @@ export type RelatedReportItem = {
 }
 
 export type ReportDetail = ReportListItem & {
-  resolutionNote?: string // reports.resolution_note (≤ 255)
-  handledBy?: StaffRef // reports.handle_moderator_id hoặc handle_admin_id (S1)
-  otherReporters: UserRef[] // báo cáo PENDING khác cùng đối tượng
-  relatedReports?: RelatedReportItem[] // danh sách chi tiết báo cáo PENDING cùng đối tượng
+  resolutionNote?: string
+  handledBy?: StaffRef
+  otherReporters: UserRef[]
+  relatedReports?: RelatedReportItem[]
   target: ReportTarget
-  history: AuditLog[] // timeline
-  sanctions?: SanctionRecord[] // lịch sử xử phạt của chủ đối tượng
+  history: AuditLog[]
+  sanctions?: SanctionRecord[]
 }
 
 export type ReportSummary = {
@@ -229,23 +206,22 @@ export type ModerationAction =
   | 'HIDE_CONTENT'
   | 'REMOVE_CONTENT'
   | 'WARN_USER'
-  | 'LOCK_USER' // báo cáo USER
-  | 'REJECT' // không vi phạm → status REJECTED
+  | 'LOCK_USER'
+  | 'REJECT'
 export type ResolveReportInput = {
-  actions: ModerationAction[] // ≥ 1; REJECT loại trừ các action khác
-  resolutionNote?: string // ≤ 255 (reports.resolution_note)
-  warning?: WarnUserInput // bắt buộc khi có WARN_*
-  lock?: LockUserInput // bắt buộc khi có LOCK_*
-  resolveRelated?: boolean // true (mặc định): xử lý đồng thời các báo cáo PENDING còn lại cùng đối tượng
+  actions: ModerationAction[]
+  resolutionNote?: string
+  warning?: WarnUserInput
+  lock?: LockUserInput
+  resolveRelated?: boolean
 }
 export type ResolveReportResult = {
-  reports: ReportListItem[] // mọi báo cáo bị ảnh hưởng (D7)
+  reports: ReportListItem[]
   resolvedCount: number
   notifications: { reporters: number; owner: number }
   auditLogIds: Uuid[]
 }
 
-// ===== Audit (audit_logs) =====
 export type AuditAction =
   | 'REPORT_RESOLVED'
   | 'REPORT_REJECTED'
@@ -268,36 +244,30 @@ export type AuditAction =
   | (string & {})
 export type AuditLog = {
   id: Uuid
-  actor: StaffRef // audit_logs.user_id → users (+ role)
-  action: AuditAction // audit_logs.action (varchar)
-  targetType: string // 'REPORT' | 'POST' | 'COMMENT' | 'USER' | 'SYSTEM_CONFIG' | 'INTERACTION_TYPE' | 'LOCATION'
-  targetId: string // audit_logs.target_id (varchar)
-  details: Record<string, unknown> // audit_logs.details (jsonb): { actions, note, reportId, before, after, reason, … }
-  ipAddress: string // audit_logs.ip_address
+  actor: StaffRef
+  action: AuditAction
+  targetType: string
+  targetId: string
+  details: Record<string, unknown>
+  ipAddress: string
   occurredAt: IsoDateTime
 }
 
-// ===== Thông báo (bảng notifications — S4) =====
 export type AppNotification = {
   id: Uuid
   recipientId: Uuid
   type: NotificationType
-  content: string /* ≤255 */
-  referenceTargetId: string /* vd. reportId */
+  content: string
+  referenceTargetId: string
   isRead: boolean
   createdAt: IsoDateTime
 }
-// Thông báo của admin/moderator = AppNotification có type 'REPORT_CREATED'.
 
-// ===== Xác thực (mục 5.5) =====
 export type AuthUser = { id: Uuid; email: string; role: StaffRole }
 export type LoginInput = { email: string; password: string }
 
-// ===== Tuỳ chọn request =====
-/** Truyền `signal` từ TanStack Query xuống service để huỷ request cũ. */
 export type RequestOptions = { signal?: AbortSignal }
 
-// ===== Thống kê nội dung & Trending (Pha 6) =====
 export type StatsRange = '7d' | '30d' | '90d'
 
 export type PostStatsOverviewNewPosts = {
@@ -351,12 +321,11 @@ export type TrendingPost = {
   locationName: string
   createdAt: IsoDateTime
   counts: TrendingPostCounts
-  score: number // Σ (interaction_types.weight × count)
+  score: number
 }
 
 export type InteractionWeight = { name: InteractionType; weight: number }
 
-// ===== Quản lý & Kiểm duyệt Nội dung chủ động (Admin Content) =====
 export type ReportCounts = {
   pendingCount: number
   totalCount: number

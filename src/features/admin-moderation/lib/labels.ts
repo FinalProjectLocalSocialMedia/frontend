@@ -10,8 +10,6 @@ import type {
   UserStatus,
 } from './types'
 
-/** Nhãn hiển thị tiếng Việt cho toàn bộ giao diện admin (D6). */
-
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Quản trị viên',
   MODERATOR: 'Kiểm duyệt viên',

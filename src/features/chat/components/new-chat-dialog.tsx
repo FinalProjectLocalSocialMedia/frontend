@@ -10,7 +10,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { chatUsers } from '../mocks/mock-chat'
 import { chatApi } from '../api/chat-api'
 import { cn } from '@/lib/utils'
 import { ChatAvatar } from './chat-avatar'
@@ -57,8 +56,6 @@ export function NewChatDialog({
     setSearching(true)
 
     const timer = setTimeout(async () => {
-      const isTestEnv = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
-
       if (isLoggedIn) {
         try {
           const apiUsers = await chatApi.searchUsers(trimmed)
@@ -79,22 +76,6 @@ export function NewChatDialog({
         } finally {
           setSearching(false)
         }
-      } else if (isTestEnv) {
-        const mockMatches: FoundUser[] = chatUsers
-          .filter(
-            (u) =>
-              u.id !== 'me' &&
-              (!trimmed || `${u.name} ${u.username}`.toLowerCase().includes(trimmed.toLowerCase())),
-          )
-          .map((u) => ({
-            id: u.id,
-            fullName: u.name,
-            username: u.username,
-            online: u.online,
-            isReal: false,
-          }))
-        setSearchResults(mockMatches)
-        setSearching(false)
       } else {
         setSearchResults([])
         setSearching(false)

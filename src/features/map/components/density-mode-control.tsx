@@ -8,13 +8,6 @@ export type DensityModeControlProps = {
   className?: string
 }
 
-/**
- * Bộ chuyển đổi chế độ mật độ hoạt động (Pha 2B).
- * - Cho phép người dùng chuyển đổi giữa:
- *   + 'HEATMAP': Hiển thị quầng nhiệt mượt mà lan toả
- *   + 'HEX': Hiển thị ô lưới lục giác H3
- * - Đồng bộ với tham số ?d= trên URL và lưu trữ trong localStorage
- */
 export function DensityModeControl({
   value,
   onChange,

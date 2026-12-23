@@ -1,19 +1,16 @@
 import type { GeoPoint, LatLngBounds, MapViewState } from '@/components/map/map-types'
 
-// Tái xuất các kiểu nguyên thuỷ của bản đồ
 export type { GeoPoint, LatLngBounds, MapViewState }
 
-// ===== Nguyên thuỷ =====
 export type Uuid = string
-export type IsoDateTime = string // ISO 8601
+export type IsoDateTime = string
 export type PageResponse<T> = {
   items: T[]
   page: number
   pageSize: number
   total: number
-} // Trang bắt đầu từ 1
+}
 
-// ===== Phạm vi khu vực người dùng quan tâm =====
 export type RadiusKm = 1 | 3 | 5 | 10
 export type CenterSource = 'GPS' | 'LAST_KNOWN' | 'PICKED' | 'DEFAULT'
 export type MapScope = {
@@ -22,33 +19,30 @@ export type MapScope = {
   source: CenterSource
 }
 
-// ===== Thời gian =====
 export type StatsWindow = '1d' | '7d' | '30d'
 export type TimePreset = '3h' | '1d' | '7d' | '30d'
 export type TimeFilterValue =
   | { kind: 'all' }
   | { kind: 'preset'; preset: TimePreset }
-  | { kind: 'date'; date: string } // 'YYYY-MM-DD' theo giờ Việt Nam (UTC+7)
+  | { kind: 'date'; date: string }
 
 export type TimeRange = {
   from?: IsoDateTime
   to?: IsoDateTime
 }
 
-// ===== Địa điểm & topic (M3) =====
 export type MapPlace = {
   id: Uuid
   name: string
-  locationType: string // locations.location_type
-  center: GeoPoint // toạ độ CÔNG KHAI của địa điểm
+  locationType: string
+  center: GeoPoint
   h3Index: string
-  postCount: number // theo cửa sổ hiện tại
+  postCount: number
   trendScore: number
-  topTopic?: string
 }
 
 export type TrendingTopic = {
-  name: string // hashtag, không có '#'
+  name: string
   postCount: number
   score: number
   changePct?: number
@@ -63,10 +57,9 @@ export type PlaceCounts = {
 export type PlaceSummary = {
   place: MapPlace & { description?: string }
   counts: PlaceCounts
-  trendingTopics: TrendingTopic[] // top ~10, cửa sổ 7 ngày
+  trendingTopics: TrendingTopic[]
 }
 
-// ===== Mật độ H3 =====
 export type DensityQuery = {
   bounds: LatLngBounds
   resolution: number
@@ -81,7 +74,7 @@ export type DensityCell = {
 export type DensityResponse = {
   resolution: number
   window: StatsWindow
-  cells: DensityCell[] // đã gom + áp ngưỡng riêng tư; ≤ MAX_CELLS
+  cells: DensityCell[]
   maxCount: number
   totalPosts: number
   generatedAt: IsoDateTime
@@ -105,7 +98,6 @@ export type MapViewportResponse = {
   generatedAt: IsoDateTime
 }
 
-// ===== Marker =====
 export type PlaceMarkersQuery = {
   bounds: LatLngBounds
   zoom: number
@@ -114,13 +106,13 @@ export type PlaceMarkersQuery = {
 }
 
 export type TopicMarker = {
-  id: string // `${placeId}:${topic}`
+  id: string
   placeId: Uuid
   placeName: string
   topic: string
   postCount: number
   score: number
-  position: GeoPoint // = toạ độ địa điểm (R3)
+  position: GeoPoint
 }
 
 export type TopicMarkersQuery = {
@@ -130,7 +122,6 @@ export type TopicMarkersQuery = {
   window: StatsWindow
 }
 
-// ===== Bài viết — KHÔNG có toạ độ (R3) =====
 export type AuthorRef = {
   id: Uuid
   displayName: string
@@ -204,8 +195,7 @@ export type TopicFeedQuery = {
   pageSize: number
 }
 
-// ===== Tìm kiếm (R7) =====
-export type SearchKind = 'POST'| 'PLACE'
+export type SearchKind = 'POST' | 'PLACE'
 
 export type MapSearchQuery = {
   q: string
@@ -217,17 +207,14 @@ export type MapSearchQuery = {
 }
 
 export type PostHit = { kind: 'POST' } & PostCardData
-// export type UserHit = { kind: 'USER'; id: Uuid; displayName: string; avatarUrl?: string; bio?: string }
 export type PlaceHit = { kind: 'PLACE'; id: Uuid; name: string; locationType: string; center: GeoPoint; postCount: number }
 
 export type SearchResponse = {
   q: string
   posts: PageResponse<PostHit>
-  // users: UserHit[]
   places: PlaceHit[]
 }
 
-// ===== Trang cá nhân người khác =====
 export type PublicProfile = {
   id: Uuid
   displayName: string
@@ -238,10 +225,8 @@ export type PublicProfile = {
   postCount: number
 }
 
-// ===== Chế độ hiển thị lớp mật độ (Pha 2B) =====
 export type DensityMode = 'HEATMAP' | 'HEX'
 
-// Điểm nhiệt: CHỈ gồm 2 trường. position = toạ độ CÔNG KHAI của địa điểm (hoặc tâm ô ở phương án B)
 export type HeatPoint = {
   position: GeoPoint
   weight: number
@@ -262,7 +247,6 @@ export type HeatPointsResponse = {
   generatedAt: IsoDateTime
 }
 
-// ===== 5.4. Kiểm tra quyền riêng tư ở mức kiểu (R3) =====
 type HasKey<T, K extends string> = K extends keyof T ? true : false
 type Expect<T extends true> = T
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
