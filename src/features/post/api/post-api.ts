@@ -157,26 +157,28 @@ export async function getMiniMapPreview(
     window: '1d',
   }
 
-  const [placesRes, heatRes] = await Promise.allSettled([
-    postHttp.get<MiniMapHotspot[]>('/map/places', {
-      params: { ...params, limit: 8 },
-      signal,
-    }),
-    postHttp.get<{ totalPosts?: number }>('/map/heat-points', {
-      params: { ...params, limit: 300 },
-      signal,
-    }),
-  ])
+  const res = await postHttp.get<{
+    places?: MiniMapHotspot[]
+    totalPosts?: number
+  }>('/map/viewport', {
+    params: {
+      ...params,
+      placeLimit: 8,
+      heatLimit: 1,
+      includePlaces: true,
+    },
+    signal,
+  })
 
-  const places = placesRes.status === 'fulfilled' && Array.isArray(placesRes.value.data)
-    ? [...placesRes.value.data].sort((a, b) => b.trendScore - a.trendScore).slice(0, 6)
-    : []
-
-  const heatTotal = heatRes.status === 'fulfilled' ? heatRes.value.data?.totalPosts : undefined
-  const fallbackTotal = places.reduce((sum, p) => sum + (p.postCount || 0), 0)
+  const rawPlaces = Array.isArray(res.data?.places) ? res.data.places : []
+  const places = [...rawPlaces].sort((a, b) => b.trendScore - a.trendScore).slice(0, 6)
+  const totalNewPosts =
+    typeof res.data?.totalPosts === 'number'
+      ? res.data.totalPosts
+      : places.reduce((sum, p) => sum + (p.postCount || 0), 0)
 
   return {
     places,
-    totalNewPosts: typeof heatTotal === 'number' ? heatTotal : fallbackTotal,
+    totalNewPosts,
   }
 }

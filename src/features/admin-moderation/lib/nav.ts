@@ -15,14 +15,11 @@ import { defaultRouteForRole, roleHasPermission } from '../auth/permissions'
 import { ADMIN_BASE } from './constants'
 import type { Role } from './types'
 
-/** Mục điều hướng của sidebar admin. `to` là đường dẫn tương đối so với `ADMIN_BASE`. */
 export type AdminNavItem = {
   to: string
   label: string
   icon: LucideIcon
-  /** Thiếu quyền → mục KHÔNG được render (mục 5.6). */
   permission: Permission
-  /** Hiển thị badge số báo cáo `PENDING`. */
   badge?: 'pendingReports'
 }
 
@@ -41,7 +38,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       },
       {
         to: 'accounts',
-        label: 'Tài khoản vi phạm',
+        label: 'Tài khoản bị báo cáo',
         icon: UserX,
         permission: 'accounts.read.flagged',
       },
@@ -58,18 +55,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       },
       { to: 'users', label: 'Người dùng', icon: Users, permission: 'users.read' },
       { to: 'content', label: 'Nội dung', icon: FileText, permission: 'content.analytics' }
-      // { to: 'locations', label: 'Địa điểm', icon: MapPin, permission: 'locations.manage' },
-      // { to: 'heatmap', label: 'Bản đồ nhiệt', icon: Flame, permission: 'heatmap.view' },
-      // { to: 'settings', label: 'Cấu hình', icon: Settings, permission: 'settings.manage' },
-      // { to: 'audit-log', label: 'Nhật ký audit', icon: ScrollText, permission: 'audit.read' },
+      
     ],
   },
 ]
 
-/**
- * Đường dẫn đích sau đăng nhập: quay lại `from` nếu nó thuộc `/admin` và role có quyền
- * với mục tương ứng; ngược lại về trang mặc định của role.
- */
+
 export function resolveAdminRedirect(from: string | undefined, role: Role): string {
   const fallback = `${ADMIN_BASE}/${defaultRouteForRole(role)}`
   if (!from || !from.startsWith(`${ADMIN_BASE}/`)) return fallback
@@ -80,12 +71,12 @@ export function resolveAdminRedirect(from: string | undefined, role: Role): stri
   return from
 }
 
-/** Nhãn breadcrumb cho từng đoạn đường dẫn; đoạn lạ (id) được rút gọn tự động. */
+
 export const BREADCRUMB_LABELS: Record<string, string> = {
   reports: 'Báo cáo',
   content: 'Nội dung',
   users: 'Người dùng',
-  accounts: 'Tài khoản vi phạm',
+  accounts: 'Tài khoản bị báo cáo',
   dashboard: 'Tổng quan',
   locations: 'Địa điểm',
   heatmap: 'Bản đồ nhiệt',

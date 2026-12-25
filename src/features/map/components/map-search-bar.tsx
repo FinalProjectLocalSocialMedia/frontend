@@ -30,12 +30,6 @@ type PredictionItem = {
   rawPrediction: any
 }
 
-/**
- * Thanh tìm kiếm địa điểm trên bản đồ sử dụng Google Places Autocomplete (New API).
- * - Tự động gợi ý địa điểm từ Google Maps khi người dùng gõ (debounce 250ms)
- * - Khi chọn địa điểm, lấy toạ độ (location) từ Google Places và kéo bản đồ về đúng địa điểm đó
- * - Không tự động mở bảng chi tiết địa điểm (người dùng tự nhấn vào marker trên bản đồ)
- */
 export function MapSearchBar({
   value,
   onChange,
@@ -43,7 +37,7 @@ export function MapSearchBar({
   suggestions = [],
   onSelectSuggestion,
   onSelectGooglePlace,
-  placeholder = 'Tìm kiếm địa điểm trên Google Maps...',
+  placeholder = 'Tìm kiếm địa điểm',
 }: MapSearchBarProps) {
   const placesLib = useMapsLibrary('places')
   const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -158,14 +152,6 @@ export function MapSearchBar({
     }
   }, [debouncedQuery, isDropdownOpen, placesLib])
 
-  // Fallback lọc gợi ý cục bộ (chỉ dùng khi không có placesLib như trong môi trường unit test)
-  const filteredLocalSuggestions =
-    !placesLib && debouncedQuery && suggestions.length > 0
-      ? suggestions
-          .filter((place) => place.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
-          .slice(0, 5)
-      : []
-
   // Đóng dropdown khi click ra bên ngoài
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -211,7 +197,7 @@ export function MapSearchBar({
         return
       }
 
-      // Nhánh 2: Fallback Geocoder theo placeId
+      // Fallback Geocoder theo placeId
       if (typeof google !== 'undefined' && google.maps?.Geocoder && item.placeId) {
         const geocoder = new google.maps.Geocoder()
         const res = await geocoder.geocode({ placeId: item.placeId })
@@ -233,18 +219,7 @@ export function MapSearchBar({
     }
   }
 
-  const handleSelectLocalPlace = (place: MapPlace) => {
-    setIsDropdownOpen(false)
-    if (onSelectSuggestion) {
-      onSelectSuggestion(place)
-    } else {
-      onChange(place.name)
-      onSubmit?.(place.name)
-    }
-  }
-
-  const totalOptions =
-    predictions.length > 0 ? predictions.length : filteredLocalSuggestions.length
+  const totalOptions = predictions.length 
   const safeActiveIndex =
     totalOptions > 0 ? Math.min(Math.max(0, activeIndex), totalOptions - 1) : 0
 
@@ -278,11 +253,7 @@ export function MapSearchBar({
         void handleSelectPrediction(target)
         return
       }
-      if (filteredLocalSuggestions.length > 0) {
-        const target = filteredLocalSuggestions[safeActiveIndex] ?? filteredLocalSuggestions[0]
-        handleSelectLocalPlace(target)
-        return
-      }
+
       const trimmed = value.trim()
       if (trimmed) {
         setIsDropdownOpen(false)
@@ -294,7 +265,7 @@ export function MapSearchBar({
   }
 
   const hasDropdownContent =
-    isLoading || predictions.length > 0 || filteredLocalSuggestions.length > 0
+    isLoading || predictions.length > 0
 
   return (
     <div
@@ -387,34 +358,6 @@ export function MapSearchBar({
                 )
               })}
 
-              {filteredLocalSuggestions.map((place, index) => {
-                const isActive = index === safeActiveIndex
-                return (
-                  <button
-                    key={place.id}
-                    type="button"
-                    role="option"
-                    aria-selected={isActive}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => handleSelectLocalPlace(place)}
-                    className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-hidden cursor-pointer ${
-                      isActive ? 'bg-muted text-foreground' : 'hover:bg-muted/80'
-                    }`}
-                  >
-                    <div className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <MapPin className="size-3.5" />
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate font-medium text-foreground">
-                        {place.name}
-                      </span>
-                      <span className="truncate text-[10px] text-muted-foreground">
-                        {place.postCount} bài viết
-                      </span>
-                    </div>
-                  </button>
-                )
-              })}
             </div>
           )}
         </div>

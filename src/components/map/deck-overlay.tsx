@@ -14,10 +14,6 @@ export type DeckOverlayProps = {
   children?: ReactNode
 }
 
-/**
- * Quản lý DUY NHẤT một instance GoogleMapsOverlay cho bản đồ.
- * Hỗ trợ cơ chế đăng ký layer tập trung để các component con có thể tự động thêm/xoá layer của mình.
- */
 export function DeckOverlay({ children }: DeckOverlayProps) {
   const { map } = useMapContext()
   const overlayRef = useRef<GoogleMapsOverlay | null>(null)
@@ -37,8 +33,6 @@ export function DeckOverlay({ children }: DeckOverlayProps) {
   useEffect(() => {
     if (!map) return
 
-    // Ép buộc chế độ overlaid (interleaved: false) để tương thích ổn định với HeatmapLayer của deck.gl
-    // Giới hạn useDevicePixels <= 1.5 theo mục 7.3b để tối ưu hoá hiệu năng render GPU
     const devicePixels = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1
 
     const overlay = new GoogleMapsOverlay({
@@ -57,7 +51,6 @@ export function DeckOverlay({ children }: DeckOverlayProps) {
       try {
         overlay.finalize()
       } catch {
-        /* bỏ qua lỗi dọn dẹp nếu có */
       }
       overlayRef.current = null
     }
@@ -81,10 +74,7 @@ export function DeckOverlay({ children }: DeckOverlayProps) {
   )
 }
 
-/**
- * Hook để đăng ký một tập hợp layer deck.gl vào registry tập trung của DeckOverlay.
- * Tự động dọn dẹp các layer khi component unmount.
- */
+// đăng ký một tập hợp layer deck.gl vào registry tập trung của DeckOverlay
 export function useDeckLayers(id: string, layers: Layer[]) {
   const context = useContext(DeckOverlayContext)
 
@@ -92,6 +82,7 @@ export function useDeckLayers(id: string, layers: Layer[]) {
     if (!context) return
     context.setLayers(id, layers)
     return () => {
+      //dọn dẹp các layer khi component unmount.
       context.removeLayers(id)
     }
   }, [context, id, layers])

@@ -53,7 +53,7 @@ export const httpUsersService: UsersService = {
               avatarUrl: input.profile.avatarUrl || undefined,
               bio: input.profile.bio || undefined,
               dateOfBirth: input.profile.dateOfBirth || undefined,
-              gender: input.profile.gender ?? 1,
+              gender: input.profile.gender ?? 'OTHER',
             }
           : undefined,
     }
@@ -87,9 +87,10 @@ export const httpUsersService: UsersService = {
       .then((r) => r.data)
   },
 
-  delete(id: Uuid, opts?) {
+  delete(id: Uuid, reason: string, opts?) {
     return adminHttp
       .delete<void>(`/users/${id}`, {
+        data: { reason },
         signal: opts?.signal,
       })
       .then((r) => r.data)

@@ -26,7 +26,7 @@ export const LatestFeed = ({ gpsPosition, radiusKm, lastSeen, setLastSeen}
         const newestPost = latestItems[0]
 
         queryClient.setQueryData<InfiniteData<PostCursorPage, string | undefined>>(
-            postKeys.feed(),
+            postKeys.feed(radiusKm),
             (current) => mergeLatestFeed(current, data.pages),
         )
         if (newestPost) {

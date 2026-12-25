@@ -11,10 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
 import { initialsOf, ROLE_LABELS } from '@/features/admin-moderation/lib/labels'
 import type { AdminUserListItem } from '@/features/admin-moderation/lib/types'
 import { useDeleteUser } from '../api/users.queries'
+
+const MAX_DELETE_REASON_LENGTH = 500
 
 type DeleteUserDialogProps = {
   open: boolean
@@ -25,17 +29,39 @@ type DeleteUserDialogProps = {
 
 export function DeleteUserDialog({ open, onOpenChange, user, onSuccess }: DeleteUserDialogProps) {
   const [isDeleting, setIsDeleting] = useState(false)
+  const [reason, setReason] = useState('')
+  const [reasonError, setReasonError] = useState<string | null>(null)
   const deleteMutation = useDeleteUser()
 
   if (!user) return null
 
   const isAdmin = user.role === 'ADMIN'
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setReason('')
+      setReasonError(null)
+    }
+    onOpenChange(nextOpen)
+  }
+
   const handleDelete = async () => {
+    const trimmed = reason.trim()
+    if (!trimmed) {
+      setReasonError('Vui lòng nhập lý do xoá tài khoản để ghi nhật ký kiểm toán')
+      return
+    }
+    if (trimmed.length > MAX_DELETE_REASON_LENGTH) {
+      setReasonError(`Lý do không được vượt quá ${MAX_DELETE_REASON_LENGTH} ký tự`)
+      return
+    }
+
+    setReasonError(null)
     setIsDeleting(true)
     try {
-      await deleteMutation.mutateAsync(user.id)
+      await deleteMutation.mutateAsync({ id: user.id, reason: trimmed })
       toast.success(`Đã xoá người dùng ${user.displayName}`)
+      setReason('')
       onOpenChange(false)
       onSuccess?.()
     } catch (err: unknown) {
@@ -47,7 +73,7 @@ export function DeleteUserDialog({ open, onOpenChange, user, onSuccess }: Delete
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-3">
@@ -98,6 +124,31 @@ export function DeleteUserDialog({ open, onOpenChange, user, onSuccess }: Delete
             </div>
           )}
 
+          <Field>
+            <div className="flex items-center justify-between">
+              <FieldLabel htmlFor="delete-user-reason" className="text-xs">
+                Lý do xoá tài khoản (bắt buộc)
+              </FieldLabel>
+              <span className="text-[11px] text-muted-foreground">
+                {reason.length}/{MAX_DELETE_REASON_LENGTH}
+              </span>
+            </div>
+            <Textarea
+              id="delete-user-reason"
+              rows={3}
+              maxLength={MAX_DELETE_REASON_LENGTH}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value)
+                if (reasonError) setReasonError(null)
+              }}
+              placeholder="Nhập lý do xoá tài khoản (sẽ được lưu vào Audit Log)..."
+              disabled={isDeleting}
+              className="text-xs resize-none"
+            />
+            {reasonError && <FieldError>{reasonError}</FieldError>}
+          </Field>
+
           <p className="text-xs text-muted-foreground">
             Người dùng bị xoá sẽ không thể đăng nhập hoặc thực hiện bất kỳ hoạt động nào trên nền
             tảng. Dữ liệu bài viết và báo cáo liên quan vẫn được lưu trữ theo quy định kiểm toán.
@@ -109,7 +160,7 @@ export function DeleteUserDialog({ open, onOpenChange, user, onSuccess }: Delete
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onOpenChange(false)}
+            onClick={() => handleOpenChange(false)}
             disabled={isDeleting}
             className="text-xs"
           >
@@ -120,7 +171,7 @@ export function DeleteUserDialog({ open, onOpenChange, user, onSuccess }: Delete
             variant="destructive"
             size="sm"
             onClick={handleDelete}
-            disabled={isDeleting}
+            disabled={isDeleting || !reason.trim()}
             className="text-xs gap-1.5"
           >
             {isDeleting && <Spinner className="size-3.5" />}

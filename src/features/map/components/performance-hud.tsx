@@ -14,12 +14,6 @@ export type PerformanceHUDProps = {
   className?: string
 }
 
-/**
- * Màn hình HUD đo lường hiệu năng hiển thị (Performance HUD).
- * Dùng để theo dõi ngân sách hiệu năng (mục 7.1) trong môi trường phát triển:
- * - map:ready ≤ 1500ms
- * - density-first-paint ≤ 800ms
- */
 export function PerformanceHUD({ metrics, className = '' }: PerformanceHUDProps) {
   const [isExpanded, setIsExpanded] = useState(false)
 

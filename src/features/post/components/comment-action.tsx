@@ -1,16 +1,20 @@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { ReportTargetDialog } from "@/components/shared/report-target-dialog"
+import { useAuth } from "@/features/auth/context/auth-context"
 import { Copy, Flag, MoreHorizontal, Trash2 } from "lucide-react"
 import { useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { Comment } from "../types/comment"
 
-
-
 export const CommentAction = ({ comment, isOwnComment, deleteCommentMutation }: { comment: Comment; isOwnComment: boolean; deleteCommentMutation: any }) => {
-
+    const { isAuthenticated } = useAuth()
+    const navigate = useNavigate()
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+    const [reportDialogOpen, setReportDialogOpen] = useState(false)
+
     async function copyComment() {
         try {
             await navigator.clipboard.writeText(comment.content)
@@ -38,11 +42,13 @@ export const CommentAction = ({ comment, isOwnComment, deleteCommentMutation }: 
                     ) : (
                         <DropdownMenuItem
                             variant="destructive"
-                            onClick={() =>
-                                toast.success('Đã gửi báo cáo', {
-                                    description: 'Cảm ơn bạn đã góp phần giữ an toàn cho Nearby.',
-                                })
-                            }
+                            onClick={() => {
+                                if (!isAuthenticated) {
+                                    navigate('/login')
+                                    return
+                                }
+                                setReportDialogOpen(true)
+                            }}
                         >
                             <Flag /> Báo cáo bình luận
                         </DropdownMenuItem>
@@ -79,6 +85,13 @@ export const CommentAction = ({ comment, isOwnComment, deleteCommentMutation }: 
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
+                {reportDialogOpen && (
+                    <ReportTargetDialog
+                        targetType="COMMENT"
+                        targetId={comment.id}
+                        onClose={() => setReportDialogOpen(false)}
+                    />
+                )}
             </DropdownMenu>
         </>
     )

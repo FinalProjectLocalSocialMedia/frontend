@@ -30,6 +30,7 @@ import type { ResolveReportInput } from '@/features/admin-moderation/lib/types'
 import { useReportDetail, useResolveReport } from '../api/reports.queries'
 import { ActionPanel } from '../components/action-panel'
 import { ContentPreview } from '../components/content-preview'
+import { RelatedReportsDialog } from '../components/related-reports-dialog'
 import { ReportTimeline } from '../components/report-timeline'
 
 export function ContentReportDetailPage() {
@@ -37,6 +38,7 @@ export function ContentReportDetailPage() {
   const navigate = useNavigate()
   const [conflictError, setConflictError] = useState<string | null>(null)
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null)
+  const [relatedDialogOpen, setRelatedDialogOpen] = useState(false)
 
   const { data: report, isLoading, error, refetch } = useReportDetail(id)
   const resolveMutation = useResolveReport()
@@ -140,7 +142,7 @@ export function ContentReportDetailPage() {
         }
       />
 
-      {/* Thông báo thành công nếu vừa xử lý */}
+      
       {actionSuccessMessage && (
         <Alert className="border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200">
           <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
@@ -149,7 +151,7 @@ export function ContentReportDetailPage() {
         </Alert>
       )}
 
-      {/* Cảnh báo xung đột 409 hoặc lỗi */}
+      
       {conflictError && (
         <Alert
           variant={isConflict ? 'default' : 'destructive'}
@@ -167,23 +169,39 @@ export function ContentReportDetailPage() {
         </Alert>
       )}
 
-      {/* Cảnh báo nếu có nhiều báo cáo trùng đối tượng (D7) */}
       {report.reportCount > 1 && (
         <Alert className="border-sky-500/30 bg-sky-500/10 text-sky-950 dark:text-sky-200">
           <Flame className="size-4 text-sky-600 dark:text-sky-400" />
-          <AlertDescription className="text-xs">
-            Đối tượng này đã nhận được <strong>{report.reportCount}</strong> lượt báo cáo vi phạm từ
-            người dùng. Khi bạn xác nhận quyết định xử lý, hệ thống sẽ tự động gộp và đồng bộ kết
-            quả đến tất cả {report.reportCount} báo cáo tương ứng.
-          </AlertDescription>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <AlertDescription className="text-xs flex-1 min-w-0">
+              Đối tượng này đã nhận được <strong>{report.reportCount}</strong> lượt báo cáo vi phạm
+              đang chờ xử lý từ người dùng.
+            </AlertDescription>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 shrink-0 border-sky-500/40 bg-background/80 text-xs hover:bg-background"
+              onClick={() => setRelatedDialogOpen(true)}
+            >
+              Xem các báo cáo liên quan
+            </Button>
+          </div>
         </Alert>
       )}
 
-      {/* Grid 2 cột: Cột chính (Nội dung & Lịch sử) - Cột phụ (Quyết định xử lý & Lịch sử chế tài) */}
+      <RelatedReportsDialog
+        open={relatedDialogOpen}
+        onOpenChange={setRelatedDialogOpen}
+        reports={report.relatedReports ?? []}
+        currentReportId={report.id}
+      />
+
+      
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* CỘT CHÍNH */}
+        
         <div className="space-y-6 lg:col-span-7 xl:col-span-8">
-          {/* Card Thông tin người báo cáo và lý do */}
+          
           <Card>
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -206,7 +224,7 @@ export function ContentReportDetailPage() {
 
             <CardContent className="space-y-4 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-3">
-                {/* Người gửi báo cáo */}
+                
                 <div className="space-y-1.5">
                   <span className="text-xs font-semibold text-muted-foreground uppercase">
                     Người gửi báo cáo
@@ -228,7 +246,7 @@ export function ContentReportDetailPage() {
                   </div>
                 </div>
 
-                {/* Lý do báo cáo */}
+                
                 <div className="space-y-1">
                   <span className="text-xs font-semibold text-muted-foreground uppercase">
                     Lý do báo cáo
@@ -258,16 +276,16 @@ export function ContentReportDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Xem trước nội dung bị khiếu nại */}
+          
           <ContentPreview target={report.target} />
 
-          {/* Lịch sử xử lý / Nhật ký */}
+          
           <ReportTimeline history={report.history} />
         </div>
 
-        {/* CỘT PHỤ */}
+        
         <div className="space-y-6 lg:col-span-5 xl:col-span-4">
-          {/* Panel Hành động kiểm duyệt */}
+          
           <ActionPanel
             report={report}
             onSubmit={handleResolve}
@@ -275,7 +293,7 @@ export function ContentReportDetailPage() {
             readOnly={!isPending || isConflict}
           />
 
-          {/* Lịch sử chế tài trước đây của chủ thể vi phạm */}
+          
           {report.sanctions && report.sanctions.length > 0 && (
             <Card className="border-border">
               <CardHeader className="pb-3">
@@ -315,7 +333,7 @@ export function ContentReportDetailPage() {
             </Card>
           )}
 
-          {/* Quy chuẩn cộng đồng tóm tắt */}
+          
           <Card className="bg-muted/30 border-dashed">
             <CardHeader className="pb-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
@@ -331,11 +349,10 @@ export function ContentReportDetailPage() {
               </p>
               <p>
                 • <strong>Cảnh báo trước khi khoá:</strong> Ưu tiên cảnh báo vi phạm lần đầu trừ
-                trường hợp nghiêm trọng liên quan đến bạo lực, khiêu dâm trẻ em hoặc lừa đảo.
+                trường hợp nghiêm trọng liên quan đến bạo lực, khủng bố trẻ em hoặc lừa đảo.
               </p>
               <p>
-                • <strong>Quy định gộp:</strong> Xử lý một báo cáo sẽ tự động kết luận các báo cáo
-                tương tự cùng đối tượng để tránh trùng lặp công việc.
+                • <strong>Quy định gộp:</strong> Có thể xem xét các báo cáo liên quan đến cùng 1 đối tượng và chọn xử lý đồng thời các báo cáo đó để tránh duyệt trùng báo cáo
               </p>
             </CardContent>
           </Card>

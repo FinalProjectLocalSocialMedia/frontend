@@ -55,7 +55,7 @@ const userFormSchema = z
     avatarUrl: z.string().trim().optional(),
     bio: z.string().trim().max(500, 'Tiểu sử tối đa 500 ký tự').optional(),
     dateOfBirth: z.string().optional(),
-    gender: z.enum(['0', '1', '2']),
+    gender: z.enum(['MALE', 'FEMALE', 'OTHER']),
   })
   .superRefine((data, ctx) => {
     // Khi tạo mới: bắt buộc có mật khẩu ≥ 8 ký tự
@@ -103,7 +103,7 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
       avatarUrl: user?.avatarUrl || '',
       bio: '',
       dateOfBirth: '',
-      gender: '1',
+      gender: 'MALE',
     },
   })
 
@@ -126,8 +126,8 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
           dateOfBirth: detail?.profile?.dateOfBirth || '',
           gender:
             detail?.profile?.gender !== undefined
-              ? (String(detail.profile.gender) as '0' | '1' | '2')
-              : '1',
+              ? detail.profile.gender
+              : 'MALE',
         })
       } else {
         reset({
@@ -139,7 +139,7 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
           avatarUrl: '',
           bio: '',
           dateOfBirth: '',
-          gender: '1',
+          gender: 'MALE',
         })
       }
     }
@@ -166,7 +166,7 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
                   avatarUrl: values.avatarUrl || '',
                   bio: values.bio || '',
                   dateOfBirth: values.dateOfBirth || '',
-                  gender: Number(values.gender),
+                  gender: values.gender,
                 }
               : undefined,
         }
@@ -189,7 +189,7 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
               avatarUrl: values.avatarUrl || undefined,
               bio: values.bio || undefined,
               dateOfBirth: values.dateOfBirth || '2000-01-01',
-              gender: Number(values.gender),
+              gender: values.gender,
             },
           }
         } else {
@@ -354,15 +354,15 @@ export function UserFormDialog({ open, onOpenChange, user, onSuccess }: UserForm
                       <Select
                         value={field.value}
                         onValueChange={field.onChange}
-                        items={{ '1': 'Nam', '0': 'Nữ', '2': 'Khác' }}
+                        items={{ MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' }}
                       >
                         <SelectTrigger className="text-xs">
                           <SelectValue placeholder="Chọn giới tính" />
                         </SelectTrigger>
                         <SelectContent className="text-xs">
-                          <SelectItem value="1">Nam</SelectItem>
-                          <SelectItem value="0">Nữ</SelectItem>
-                          <SelectItem value="2">Khác</SelectItem>
+                          <SelectItem value="MALE">Nam</SelectItem>
+                          <SelectItem value="FEMALE">Nữ</SelectItem>
+                          <SelectItem value="OTHER">Khác</SelectItem>
                         </SelectContent>
                       </Select>
                     )}

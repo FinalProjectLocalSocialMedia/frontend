@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
   AlertTriangle,
+  CheckCircle2,
   Copy,
   Edit2,
   Eye,
+  EyeOff,
   FileText,
   History,
   Lock,
@@ -16,6 +18,7 @@ import {
   Unlock,
   User,
   UserX,
+  XCircle,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -51,6 +54,7 @@ import { formatDateTime, maskEmail, maskPhone } from '@/features/admin-moderatio
 import { initialsOf, ROLE_LABELS } from '@/features/admin-moderation/lib/labels'
 import type {
   AdminUserListItem,
+  EvidenceAttachment,
   LockInfo,
   UserRef,
   UserStatus,
@@ -134,12 +138,12 @@ export function UsersPage() {
   }
 
   // Sanction handlers
-  const handleWarnConfirm = async (message: string) => {
+  const handleWarnConfirm = async (message: string, evidence?: EvidenceAttachment) => {
     if (!warnTarget) return
     try {
       await warnMutation.mutateAsync({
         userId: warnTarget.id,
-        input: { message },
+        input: { message, ...evidence },
       })
       toast.success(`Đã gửi cảnh báo tới ${warnTarget.displayName}`)
       refetch()
@@ -149,12 +153,12 @@ export function UsersPage() {
     }
   }
 
-  const handleLockConfirm = async (reason: string) => {
+  const handleLockConfirm = async (reason: string, evidence?: EvidenceAttachment) => {
     if (!lockTarget) return
     try {
       await lockMutation.mutateAsync({
         userId: lockTarget.id,
-        input: { reason },
+        input: { reason, ...evidence },
       })
       toast.success(`Đã khoá tài khoản của ${lockTarget.displayName}`)
       refetch()
@@ -308,27 +312,75 @@ export function UsersPage() {
         )
       },
     },
-    {
-      id: 'phoneNumber',
-      header: 'Số điện thoại',
-      className: 'w-[120px]',
-      cell: (item) => (
-        <span className="text-xs font-mono text-muted-foreground">
-          {canReadPii ? item.phoneNumber || '—' : maskPhone(item.phoneNumber)}
-        </span>
-      ),
-    },
+    // {
+    //   id: 'phoneNumber',
+    //   header: 'Số điện thoại',
+    //   className: 'w-[120px]',
+    //   cell: (item) => (
+    //     <span className="text-xs font-mono text-muted-foreground">
+    //       {canReadPii ? item.phoneNumber || '—' : maskPhone(item.phoneNumber)}
+    //     </span>
+    //   ),
+    // },
     {
       id: 'stats',
       header: 'Hoạt động',
-      className: 'w-[160px]',
+      className: 'w-[195px]',
       cell: (item) => {
+        if (item.role === 'ADMIN' || item.role === 'MODERATOR') {
+          const s = item.staffStats ?? {
+            reportsResolved: 0,
+            reportsRejected: 0,
+            accountsLocked: 0,
+            accountsWarned: 0,
+            postsRemoved: 0,
+            postsHidden: 0,
+            commentsRemoved: 0,
+            commentsHidden: 0,
+          }
+          const contentRemoved = s.postsRemoved + s.commentsRemoved
+          const contentHidden = s.postsHidden + s.commentsHidden
+
+          return (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              <span
+                className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium"
+                title={`Báo cáo đã xử lý: ${s.reportsResolved}`}
+              >
+                <CheckCircle2 className="size-3" />
+                {s.reportsResolved}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 text-muted-foreground"
+                title={`Báo cáo bác bỏ: ${s.reportsRejected}`}
+              >
+                <XCircle className="size-3" />
+                {s.reportsRejected}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 text-destructive"
+                title={`TK khoá: ${s.accountsLocked} · TK cảnh báo: ${s.accountsWarned}`}
+              >
+                <Lock className="size-3" />
+                {s.accountsLocked}/{s.accountsWarned}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 text-muted-foreground"
+                title={`Bài viết gỡ/ẩn: ${s.postsRemoved}/${s.postsHidden} · Bình luận gỡ/ẩn: ${s.commentsRemoved}/${s.commentsHidden}`}
+              >
+                <EyeOff className="size-3" />
+                {contentRemoved}/{contentHidden}
+              </span>
+            </div>
+          )
+        }
+
         const stats = item.stats || { posts: 0, reportsAgainst: 0, warnings: 0 }
         return (
           <div className="flex items-center gap-2 text-xs">
             <span
               className="inline-flex items-center gap-1 text-muted-foreground"
-              title="Số bài viết đã tạo"
+              title="Tổng số bài viết đã tạo"
             >
               <FileText className="size-3" />
               {stats.posts}

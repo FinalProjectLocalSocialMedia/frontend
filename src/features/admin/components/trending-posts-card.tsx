@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Calendar, Eye, Heart, MapPin, MessageSquare, Share2, Sparkles } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -16,22 +15,22 @@ import {
 import { POST_PREVIEW_CHARS } from '@/features/admin-moderation/lib/constants'
 import { formatDateTime, truncateText } from '@/features/admin-moderation/lib/formatters'
 import { initialsOf } from '@/features/admin-moderation/lib/labels'
-import type { TrendingPost } from '@/features/admin-moderation/lib/types'
+import type { TrendingPost, Uuid } from '@/features/admin-moderation/lib/types'
 import { cn } from '@/lib/utils'
-import { TrendingPostDetailSheet } from './trending-post-detail-sheet'
 
 interface TrendingPostsCardProps {
   posts?: TrendingPost[]
   isLoading?: boolean
+  onSelectPost?: (postId: Uuid) => void
 }
 
-export function TrendingPostsCard({ posts = [], isLoading = false }: TrendingPostsCardProps) {
-  const [selectedPost, setSelectedPost] = useState<TrendingPost | null>(null)
-  const [sheetOpen, setSheetOpen] = useState(false)
-
+export function TrendingPostsCard({
+  posts = [],
+  isLoading = false,
+  onSelectPost,
+}: TrendingPostsCardProps) {
   const handleRowClick = (post: TrendingPost) => {
-    setSelectedPost(post)
-    setSheetOpen(true)
+    onSelectPost?.(post.id)
   }
 
   if (isLoading) {
@@ -201,8 +200,6 @@ export function TrendingPostsCard({ posts = [], isLoading = false }: TrendingPos
           )}
         </CardContent>
       </Card>
-
-      <TrendingPostDetailSheet post={selectedPost} open={sheetOpen} onOpenChange={setSheetOpen} />
     </>
   )
 }

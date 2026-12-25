@@ -1,13 +1,13 @@
 import { useEffect, useMemo } from 'react'
 import { AdvancedMarker, useMap } from '@vis.gl/react-google-maps'
-import { latLngToPixel, padBounds, pixelToLatLng } from '@/components/map/geo'
-import { usePlaceMarkersQuery } from '../api/map.queries'
+import { latLngToPixel, pixelToLatLng } from '@/components/map/geo'
+import { quantile } from '@/components/map/heatmap-layers'
 import { MAP_CONFIG } from '../lib/map-config'
-import type { GeoPoint, MapPlace, MapViewState, StatsWindow } from '../lib/types'
+import type { GeoPoint, MapPlace, MapViewState } from '../lib/types'
 
 export type PlaceMarkersProps = {
   viewport: MapViewState | null
-  statsWindow: StatsWindow
+  places?: MapPlace[]
   onSelectPlace: (placeId: string) => void
   onPlacesLoaded?: (places: MapPlace[]) => void
 }
@@ -21,23 +21,59 @@ type ClusterOrMarker = {
 }
 
 /** Mức zoom tối đa còn áp dụng gộp cụm (zoom >= 18 sẽ tách toàn bộ thành từng marker riêng) */
-const CLUSTER_MAX_ZOOM = 17.8
+const CLUSTER_MAX_ZOOM = 18
+
+type MarkerColorThresholds = {
+  red: number
+  orangeRed: number
+  orange: number
+  amber: number
+}
+
+const DEFAULT_MARKER_THRESHOLDS: MarkerColorThresholds = {
+  red: 20,
+  orangeRed: 10,
+  orange: 5,
+  amber: 2,
+}
 
 /**
- * Tính kích thước marker và màu sắc hiển thị dựa trên số lượng bài viết (postCount),
- * đồng bộ theo thang màu của Heatmap (vàng dịu -> cam -> đỏ san hô).
+ * Tính ngưỡng màu động theo hạng phân vị (P85 / P65 / P40 / P15) của các marker đang hiển thị
+ * trong khung nhìn hiện tại, kèm sàn tối thiểu để vùng ít bài không bị tô đỏ giả.
+ * Khi có ít hơn 4 marker trong khung nhìn sẽ dùng ngưỡng mặc định.
  */
-function getMarkerStyle(postCount: number): {
+function computeMarkerColorThresholds(items: ClusterOrMarker[]): MarkerColorThresholds {
+  if (items.length < 4) {
+    return DEFAULT_MARKER_THRESHOLDS
+  }
+
+  const sorted = items.map((i) => i.totalPostCount).sort((a, b) => a - b)
+  return {
+    red: Math.max(5, Math.ceil(quantile(sorted, 0.85))),
+    orangeRed: Math.max(3, Math.ceil(quantile(sorted, 0.65))),
+    orange: Math.max(2, Math.ceil(quantile(sorted, 0.4))),
+    amber: Math.max(2, Math.ceil(quantile(sorted, 0.15))),
+  }
+}
+
+/**
+ * Tính kích thước marker và màu sắc hiển thị dựa trên số lượng bài viết (postCount)
+ * so với ngưỡng hạng phân vị của các marker hiện tại trong viewport.
+ */
+function getMarkerStyle(
+  postCount: number,
+  thresholds: MarkerColorThresholds = DEFAULT_MARKER_THRESHOLDS,
+): {
   size: number
   fontSize: string
   bgColor: string
   textColor: string
   borderColor: string
 } {
-  const size = Math.min(46, Math.max(24, Math.round(20 + Math.sqrt(postCount) * 4.5)))
-  const fontSize = size >= 40 ? '13px' : size >= 32 ? '12px' : '11px'
+  const size = Math.min(38, Math.max(22, Math.round(18 + Math.sqrt(postCount) * 3.5)))
+  const fontSize = size >= 34 ? '12px' : size >= 28 ? '11px' : '10px'
 
-  if (postCount >= 20) {
+  if (postCount >= thresholds.red) {
     return {
       size,
       fontSize,
@@ -46,7 +82,7 @@ function getMarkerStyle(postCount: number): {
       borderColor: 'rgba(255, 255, 255, 0.95)',
     }
   }
-  if (postCount >= 10) {
+  if (postCount >= thresholds.orangeRed) {
     return {
       size,
       fontSize,
@@ -55,7 +91,7 @@ function getMarkerStyle(postCount: number): {
       borderColor: 'rgba(255, 255, 255, 0.95)',
     }
   }
-  if (postCount >= 5) {
+  if (postCount >= thresholds.orange) {
     return {
       size,
       fontSize,
@@ -64,7 +100,7 @@ function getMarkerStyle(postCount: number): {
       borderColor: 'rgba(255, 255, 255, 0.95)',
     }
   }
-  if (postCount >= 2) {
+  if (postCount >= thresholds.amber) {
     return {
       size,
       fontSize,
@@ -226,59 +262,46 @@ function computeDynamicClusters(places: MapPlace[], zoom: number): ClusterOrMark
  * - Khi click vào cụm (cluster), tự động phóng to để tách thành các marker riêng;
  *   khi click vào marker đơn lẻ, mở ngay PlaceDetailModal (?place=<id>)
  */
-export function PlaceMarkers({ viewport, statsWindow, onSelectPlace, onPlacesLoaded }: PlaceMarkersProps) {
+export function PlaceMarkers({
+  viewport,
+  places,
+  onSelectPlace,
+  onPlacesLoaded,
+}: PlaceMarkersProps) {
   const map = useMap()
   const currentZoom = viewport?.zoom ?? 0
-  const isHotspotZoom = currentZoom >= MAP_CONFIG.HOTSPOT_DOT_MIN_ZOOM && currentZoom < MAP_CONFIG.PLACE_MARKER_MIN_ZOOM
-  const isPillZoom = currentZoom >= MAP_CONFIG.PLACE_MARKER_MIN_ZOOM
-  const isZoomEligible = Boolean(viewport && (isHotspotZoom || isPillZoom))
-
-  // Đệm thêm 25% bounds và làm tròn để cache TanStack Query ổn định
-  const queryBounds = useMemo(() => {
-    if (!viewport || !isZoomEligible) return null
-    const padded = padBounds(viewport.bounds, MAP_CONFIG.VIEWPORT_PADDING)
-    return {
-      north: Number(padded.north.toFixed(3)),
-      south: Number(padded.south.toFixed(3)),
-      east: Number(padded.east.toFixed(3)),
-      west: Number(padded.west.toFixed(3)),
-    }
-  }, [viewport, isZoomEligible])
-
-  const queryLimit = isHotspotZoom ? MAP_CONFIG.HOTSPOT_DOT_LIMIT : MAP_CONFIG.MAX_PLACE_MARKERS
-
-  const { data: rawPlaces } = usePlaceMarkersQuery(
-    {
-      bounds: queryBounds ?? { north: 0, south: 0, east: 0, west: 0 },
-      zoom: Math.floor(currentZoom),
-      limit: queryLimit,
-      window: statsWindow,
-    },
-    Boolean(queryBounds),
+  // Đồng bộ dùng Math.floor giống url-state.ts và explore-page.tsx để z=12 luôn nhất quán
+  const isZoomEligible = Boolean(
+    viewport && Math.floor(currentZoom) >= MAP_CONFIG.PLACE_MARKER_MIN_ZOOM,
   )
 
   // Báo danh sách marker đã tải lên component cha (ExplorePage)
   useEffect(() => {
-    if (rawPlaces && onPlacesLoaded) {
-      onPlacesLoaded(rawPlaces)
+    if (places && onPlacesLoaded) {
+      onPlacesLoaded(places)
     }
-  }, [rawPlaces, onPlacesLoaded])
+  }, [places, onPlacesLoaded])
 
   // Tính toán danh sách marker / cluster động theo mức zoom hiện tại
   const visibleItems = useMemo(() => {
-    if (!rawPlaces || rawPlaces.length === 0 || !viewport) return []
-    return computeDynamicClusters(rawPlaces, viewport.zoom)
-  }, [rawPlaces, viewport?.zoom])
+    if (!places || places.length === 0 || !viewport) return []
+    return computeDynamicClusters(places, viewport.zoom)
+  }, [places, viewport?.zoom])
+
+  // Tính ngưỡng màu theo hạng phân vị của các marker hiện tại trong viewport
+  const colorThresholds = useMemo(
+    () => computeMarkerColorThresholds(visibleItems),
+    [visibleItems],
+  )
 
   if (!isZoomEligible || visibleItems.length === 0) {
     return null
   }
 
   const handleItemClick = (item: ClusterOrMarker) => {
-    // Nếu là cụm gộp nhiều marker và đang ở zoom < 18, phóng to vào tâm cụm để tách các marker ra
     if (item.members.length > 1 && currentZoom < CLUSTER_MAX_ZOOM && map) {
       map.panTo({ lat: item.center.latitude, lng: item.center.longitude })
-      map.setZoom(Math.min(MAP_CONFIG.MAX_ZOOM, Math.max(18, Math.floor(currentZoom) + 2)))
+      map.setZoom(Math.min(CLUSTER_MAX_ZOOM, Math.floor(currentZoom) + 3))
       return
     }
     onSelectPlace(item.primaryPlace.id)
@@ -287,7 +310,10 @@ export function PlaceMarkers({ viewport, statsWindow, onSelectPlace, onPlacesLoa
   return (
     <>
       {visibleItems.map((item) => {
-        const { size, fontSize, bgColor, textColor, borderColor } = getMarkerStyle(item.totalPostCount)
+        const { size, fontSize, bgColor, textColor, borderColor } = getMarkerStyle(
+          item.totalPostCount,
+          colorThresholds,
+        )
         const isCluster = item.members.length > 1
         const titleText = isCluster
           ? `Cụm ${item.members.length} điểm (${item.totalPostCount} bài viết - Nhấp để phóng to)`

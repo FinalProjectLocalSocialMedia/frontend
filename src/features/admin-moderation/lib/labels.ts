@@ -10,8 +10,6 @@ import type {
   UserStatus,
 } from './types'
 
-/** Nhãn hiển thị tiếng Việt cho toàn bộ giao diện admin (D6). */
-
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Quản trị viên',
   MODERATOR: 'Kiểm duyệt viên',
@@ -38,6 +36,7 @@ export const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
 
 export const POST_STATUS_LABELS: Record<PostStatus, string> = {
   ACTIVE: 'Đang hiển thị',
+  HIDDEN: 'Đang ẩn',
   REMOVED: 'Đã gỡ',
 }
 
@@ -61,7 +60,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   REPORT_RESOLVED: 'Xử lý báo cáo',
   REPORT_REJECTED: 'Bác bỏ báo cáo',
   POST_REMOVED: 'Gỡ bài viết',
+  POST_HIDDEN: 'Ẩn bài viết',
+  POST_RESTORED: 'Khôi phục bài viết',
   COMMENT_REMOVED: 'Gỡ bình luận',
+  COMMENT_HIDDEN: 'Ẩn bình luận',
+  COMMENT_RESTORED: 'Khôi phục bình luận',
   USER_WARNED: 'Cảnh báo người dùng',
   USER_LOCKED: 'Khoá tài khoản',
   USER_UNLOCKED: 'Mở khoá tài khoản',

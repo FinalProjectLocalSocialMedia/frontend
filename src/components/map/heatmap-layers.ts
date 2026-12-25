@@ -9,6 +9,7 @@ export type HeatmapLayerOptions = {
   id?: string
   radiusPixels: number
   intensity?: number
+  opacity?: number
   threshold?: number
   colorRange?: ColorRGBA[]
   colorDomain?: [number, number] | null
@@ -16,20 +17,17 @@ export type HeatmapLayerOptions = {
 }
 
 /**
- * Tính toán bán kính nhiệt theo đơn vị pixel tại một mức zoom và vĩ độ xác định.
- * - Sử dụng công thức Web Mercator: metersPerPixel = 156543.03392 * cos(lat°) / 2^zoom
- * - Bán kính pixel = RADIUS_METERS / metersPerPixel
- * - Đảm bảo giá trị nằm trong khoảng [RADIUS_PX_MIN, RADIUS_PX_MAX]
+ * Tính bán kính nhiệt theo pixel phụ thuộc vào mức zoom:
+ * - Zoom nhỏ (<= 9): bán kính rộng nhất (RADIUS_PX_MAX = 70px) để các vùng hoạt động tỏa đều, bao quát rõ.
+ * - Zoom lớn (>= 17): thu gọn dần về RADIUS_PX_MIN (36px) để quầng nhiệt bám gọn từng địa điểm.
  */
-export function radiusPixelsForZoom(zoom: number, latitude: number): number {
-  const latRad = (latitude * Math.PI) / 180
-  const metersPerPixel = (156543.03392 * Math.cos(latRad)) / Math.pow(2, zoom)
-
-  if (metersPerPixel <= 0) {
-    return MAP_CONFIG.HEATMAP.RADIUS_PX_MIN
-  }
-
-  const rawPixels = MAP_CONFIG.HEATMAP.RADIUS_METERS / metersPerPixel
+export function radiusPixelsForZoom(zoom: number, _latitude?: number): number {
+  const minZoom = MAP_CONFIG.MIN_ZOOM
+  const maxZoomRef = 17
+  const t = Math.min(1, Math.max(0, (zoom - minZoom) / (maxZoomRef - minZoom)))
+  const rawPixels =
+    MAP_CONFIG.HEATMAP.RADIUS_PX_MAX -
+    t * (MAP_CONFIG.HEATMAP.RADIUS_PX_MAX - MAP_CONFIG.HEATMAP.RADIUS_PX_MIN)
 
   return Math.min(
     MAP_CONFIG.HEATMAP.RADIUS_PX_MAX,
@@ -37,17 +35,74 @@ export function radiusPixelsForZoom(zoom: number, latitude: number): number {
   )
 }
 
-/**
- * Biến đổi trọng số bài viết (WEIGHT_TRANSFORM) để tránh hiện tượng một điểm quá nóng làm "cháy" bản đồ.
- * Mặc định sử dụng căn bậc hai (sqrt).
- */
-export function transformWeight(count: number): number {
-  if (count <= 0) return 0
-  return Math.sqrt(count)
+
+// Tính cường độ hiển thị Heatmap theo mức zoom và mức chênh lệch ngoại lệ của dữ liệu:
+ 
+export function intensityForZoom(zoom: number, points?: HeatPoint[]): number {
+  const low = MAP_CONFIG.HEATMAP.INTENSITY_LOW_ZOOM
+  const base = MAP_CONFIG.HEATMAP.INTENSITY
+
+  let zoomIntensity: number
+  if (zoom <= 11) {
+    zoomIntensity = low
+  } else if (zoom >= 14) {
+    zoomIntensity = base
+  } else {
+    const t = (zoom - 11) / (14 - 11)
+    zoomIntensity = low - t * (low - base)
+  }
+
+  // Nếu trong viewport có điểm ngoại lệ cao hơn nhiều so với P85, tự động nâng nhẹ intensity để bù
+  let outlierBoost = 1
+  if (points && points.length >= 5) {
+    const sorted = points
+      .map((p) => transformWeight(p.weight))
+      .filter((w) => w > 0)
+      .sort((a, b) => a - b)
+    if (sorted.length >= 5) {
+      const p85 = quantile(sorted, 0.85)
+      const maxW = sorted[sorted.length - 1]
+      if (p85 > 0) {
+        outlierBoost = Math.min(1.4, Math.max(1, maxW / p85))
+      }
+    }
+  }
+
+  return Number(Math.min(MAP_CONFIG.HEATMAP.INTENSITY_MAX, zoomIntensity * outlierBoost).toFixed(2))
+}
+
+
+  // Giảm nhẹ độ đậm Heatmap khi đã hiển thị Marker
+ 
+export function opacityForZoom(zoom: number): number {
+  return Math.floor(zoom) >= MAP_CONFIG.PLACE_MARKER_MIN_ZOOM ? 0.42 : 1
 }
 
 /**
- * Chuyển đổi danh sách ô lục giác H3 thành danh sách điểm nhiệt HeatPoint (phương án B).
+ * Biến đổi trọng số bài viết theo hàm logarit tự nhiên ln(1 + count)
+ * để điểm có số bài rất lớn (vd 200) không dìm mất các điểm vừa (vd 20–70).
+ */
+export function transformWeight(count: number): number {
+  if (count <= 0) return 0
+  return Math.log1p(count)
+}
+
+/**
+ * Tính bách phân vị p (0..1) từ mảng số đã sắp xếp tăng dần
+ */
+export function quantile(sortedValues: number[], p: number): number {
+  if (sortedValues.length === 0) return 0
+  if (sortedValues.length === 1) return sortedValues[0]
+  const clampedP = Math.min(1, Math.max(0, p))
+  const idx = clampedP * (sortedValues.length - 1)
+  const lo = Math.floor(idx)
+  const hi = Math.ceil(idx)
+  if (lo === hi) return sortedValues[lo]
+  return sortedValues[lo] + (sortedValues[hi] - sortedValues[lo]) * (idx - lo)
+}
+
+/**
+ * Chuyển đổi danh sách ô lục giác H3 thành danh sách điểm nhiệt HeatPoint.
  * Chú ý: cellToLatLng trả về [latitude, longitude], vị trí lưu thành GeoPoint chuẩn.
  */
 export function cellsToHeatPoints(cells: DensityCell[]): HeatPoint[] {
@@ -74,10 +129,6 @@ export function cellsToHeatPoints(cells: DensityCell[]): HeatPoint[] {
   return points
 }
 
-/**
- * Kiểm tra thiết bị có hỗ trợ WebGL/WebGL2 cần thiết cho HeatmapLayer hay không.
- * Nếu không hỗ trợ WebGL, hệ thống sẽ tự động dự phòng sang chế độ ô lục giác (HEX).
- */
 export function supportsHeatmap(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return true
@@ -85,7 +136,6 @@ export function supportsHeatmap(): boolean {
 
   try {
     const canvas = document.createElement('canvas')
-    // HeatmapLayer của deck.gl v9 (luma.gl v9) hỗ trợ cả WebGL2 và WebGL1 với các fallback tương ứng
     const gl = canvas.getContext('webgl2') || canvas.getContext('webgl')
     return Boolean(gl)
   } catch {
@@ -93,13 +143,8 @@ export function supportsHeatmap(): boolean {
   }
 }
 
-/**
- * Khởi tạo lớp HeatmapLayer của deck.gl cho chế độ hiển thị mật độ mượt (Pha 2B).
- * - id mặc định là 'density'
- * - getPosition trả về [longitude, latitude] theo chuẩn deck.gl
- * - getWeight áp dụng hàm transformWeight
- * - pickable: false vì người dùng tương tác thông qua chấm hotspot ở zoom thấp
- */
+
+// Khởi tạo lớp HeatmapLayer của deck.gl cho chế độ hiển thị mật độ bài viết
 export function buildHeatmapLayer(
   points: HeatPoint[],
   opts: HeatmapLayerOptions,
@@ -112,6 +157,7 @@ export function buildHeatmapLayer(
     aggregation: 'SUM',
     radiusPixels: opts.radiusPixels,
     intensity: opts.intensity ?? MAP_CONFIG.HEATMAP.INTENSITY,
+    opacity: opts.opacity ?? 1,
     threshold: opts.threshold ?? MAP_CONFIG.HEATMAP.THRESHOLD,
     colorRange: (opts.colorRange ?? MAP_CONFIG.HEATMAP.COLOR_RANGE) as any,
     debounceTimeout: opts.debounceTimeout ?? MAP_CONFIG.HEATMAP.DEBOUNCE_MS,

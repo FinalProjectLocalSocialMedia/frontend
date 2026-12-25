@@ -16,7 +16,7 @@ export function useMapUrlState() {
   const [searchParams, setSearchParams] = useSearchParams()
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Xác định trạng thái ban đầu: ưu tiên URL params -> localStorage -> mặc định
+
   const parsed = parseMapUrlParams(searchParams)
   const stored = typeof window !== 'undefined' ? readLastViewFromStorage() : null
   const storedDensityMode = typeof window !== 'undefined' ? readDensityModeFromStorage() : null
@@ -53,7 +53,7 @@ export function useMapUrlState() {
           { replace: true },
         )
 
-        // Lưu vào localStorage dưới dạng lastView
+        // Lưu vào localStorage
         writeLastViewToStorage({
           center: nextCenter,
           zoom: Math.round(nextZoom),
@@ -65,7 +65,6 @@ export function useMapUrlState() {
     [radiusKm, source, setSearchParams],
   )
 
-  // Cập nhật tham số trực tiếp (bán kính, nguồn toạ độ, cửa sổ thời gian)
   const setRadius = useCallback(
     (nextRadius: RadiusKm) => {
       setSearchParams(
@@ -109,8 +108,6 @@ export function useMapUrlState() {
     [setSearchParams],
   )
 
-  // Chuyển đổi modal / bảng tìm kiếm sử dụng push để nút Back của trình duyệt có thể đóng lại
-  // Quy tắc 6.4b: Chỉ mở một panel mỗi lúc (mở place thì đóng topic/search và ngược lại)
   const setPlaceId = useCallback(
     (id: string | null, targetCenter?: GeoPoint | null, targetZoom?: number | null) => {
       setSearchParams(
@@ -144,32 +141,6 @@ export function useMapUrlState() {
     [setSearchParams],
   )
 
-  const setTopic = useCallback(
-    (nextTopic: string | null, nextPlaceId?: string | null) => {
-      setSearchParams(
-        (prev) => {
-          const updates: { topic: string | null; placeId?: string | null; searchQuery?: string | null } = {
-            topic: nextTopic,
-          }
-          if (nextTopic) {
-            updates.searchQuery = null
-            if (nextPlaceId !== undefined) {
-              updates.placeId = nextPlaceId
-            }
-          } else {
-            // Khi đóng topic modal, xoá luôn placeId nếu mở từ topic
-            if (nextPlaceId !== undefined) {
-              updates.placeId = nextPlaceId
-            }
-          }
-          return serializeMapUrlParams(updates, prev)
-        },
-        { replace: false },
-      )
-    },
-    [setSearchParams],
-  )
-
   const setSearchQuery = useCallback(
     (q: string | null, scopePlaceId?: string | null) => {
       setSearchParams(
@@ -185,7 +156,6 @@ export function useMapUrlState() {
           }
           if (q) {
             updates.topic = null
-            // Nếu có scopePlaceId (mở từ PlaceFocusCard), lưu ?q=...&place=... theo mục 6.6
             if (scopePlaceId !== undefined) {
               updates.placeId = scopePlaceId
             }
@@ -223,7 +193,6 @@ export function useMapUrlState() {
     setWindow,
     setDensityMode,
     setPlaceId,
-    setTopic,
     setSearchQuery,
   }
 }

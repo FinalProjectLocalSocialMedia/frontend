@@ -2,7 +2,6 @@ import { adminHttp } from './http-client'
 import type { NotificationsService } from './notifications.service'
 import type { AppNotification, Paginated } from '../lib/types'
 
-/** `GET /admin/notifications?unread&type&page&pageSize` · `POST /admin/notifications/read` (mục 10.1). */
 export const httpNotificationsService: NotificationsService = {
   list: (p, o) =>
     adminHttp

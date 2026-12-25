@@ -22,7 +22,6 @@ import { uploadPostMediaBatch } from '@/features/post/api/post-upload-api'
 import { PostMediaUploader } from '@/features/post/components/post-media-uploader'
 import type { PostMedia } from '@/features/post/types/post-media'
 import type { PostCursorPage } from '@/features/post/types/post'
-import { currentLocation } from '@/lib/mock-nearby'
 import { useUserLocation } from '@/features/map/hooks/use-user-location'
 import {
   getPlaceFromGeoPoint,
@@ -80,8 +79,8 @@ export function CreatePostDialog({
         createdAt: post.createdAt || new Date().toISOString(),
       }
 
-      queryClient.setQueryData<InfiniteData<PostCursorPage, string | undefined>>(
-        postKeys.feed(),
+      queryClient.setQueriesData<InfiniteData<PostCursorPage, string | undefined>>(
+        { queryKey: postKeys.feed() },
         (current) => {
           if (!current?.pages.length) {
             return {

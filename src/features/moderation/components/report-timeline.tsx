@@ -6,11 +6,13 @@ import {
   ChevronDown,
   ChevronUp,
   Code2,
+  EyeOff,
   History,
   Info,
   Layers,
   Lock,
   MessageSquare,
+  RotateCcw,
   ShieldAlert,
   Trash2,
   XCircle,
@@ -45,10 +47,30 @@ const ACTION_MAP: Record<
     icon: Trash2,
     variant: 'destructive',
   },
+  POST_HIDDEN: {
+    label: 'Ẩn bài viết',
+    icon: EyeOff,
+    variant: 'outline',
+  },
+  POST_RESTORED: {
+    label: 'Khôi phục bài viết',
+    icon: RotateCcw,
+    variant: 'outline',
+  },
   COMMENT_REMOVED: {
     label: 'Gỡ bình luận vi phạm',
     icon: Trash2,
     variant: 'destructive',
+  },
+  COMMENT_HIDDEN: {
+    label: 'Ẩn bình luận',
+    icon: EyeOff,
+    variant: 'outline',
+  },
+  COMMENT_RESTORED: {
+    label: 'Khôi phục bình luận',
+    icon: RotateCcw,
+    variant: 'outline',
   },
   USER_LOCKED: {
     label: 'Khoá tài khoản người dùng',
@@ -80,25 +102,20 @@ const MODERATION_ACTION_LABELS: Record<
     icon: typeof ShieldAlert
   }
 > = {
+  HIDE_CONTENT: {
+    label: 'Ẩn nội dung',
+    variant: 'outline',
+    icon: EyeOff,
+  },
   REMOVE_CONTENT: {
     label: 'Gỡ nội dung vi phạm',
     variant: 'destructive',
     icon: Trash2,
   },
-  WARN_OWNER: {
-    label: 'Cảnh báo chủ nội dung',
-    variant: 'outline',
-    icon: AlertTriangle,
-  },
   WARN_USER: {
-    label: 'Cảnh báo tài khoản',
+    label: 'Cảnh báo',
     variant: 'outline',
     icon: AlertTriangle,
-  },
-  LOCK_OWNER: {
-    label: 'Khoá tài khoản vi phạm',
-    variant: 'destructive',
-    icon: Lock,
   },
   LOCK_USER: {
     label: 'Khoá tài khoản người dùng',
@@ -151,16 +168,13 @@ function TimelineItem({ log }: { log: AuditLog }) {
       </span>
 
       <div className="rounded-lg border bg-card p-3.5 shadow-xs space-y-3">
-        {/* Dòng tiêu đề: Hành động + mã log + Thời gian */}
+        {/* Dòng tiêu đề: Hành động + Thời gian */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2">
           <div className="flex items-center gap-2">
             <Badge variant={meta.variant} className="text-xs font-medium gap-1">
               <Icon className="size-3" />
               {meta.label}
             </Badge>
-            <span className="text-[11px] text-muted-foreground font-mono bg-muted/50 px-1.5 py-0.5 rounded">
-              {log.action}
-            </span>
           </div>
           <span className="text-[11px] text-muted-foreground">
             {formatDateTime(log.occurredAt)}
@@ -239,7 +253,7 @@ function TimelineItem({ log }: { log: AuditLog }) {
                   <span>
                     ·{' '}
                     <span className="font-medium text-foreground">
-                      {notifications.owner} chủ nội dung
+                      {notifications.owner} tác giả nội dung
                     </span>
                   </span>
                 )}

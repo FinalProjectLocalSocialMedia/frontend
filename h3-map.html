@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Maps + Uber H3 Radius & k-Ring Demo</title>
+  <script src="https://unpkg.com/h3-js@4.5.0/dist/h3-js.umd.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body, #map { width: 100%; height: 100%; overflow: hidden; }
+
+    .panel {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 10;
+      width: 330px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      font-size: 13px;
+      color: #1f2937;
+    }
+
+    .panel h2 { font-size: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+
+    .control-group { margin-bottom: 12px; }
+    .control-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-weight: 500; }
+    input[type="range"] { width: 100%; cursor: pointer; accent-color: #2563eb; }
+
+    .radius-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .radius-box-title { font-weight: 600; margin-bottom: 8px; color: #0f172a; }
+    .radius-input-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .radius-input-row input[type="number"] {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .radius-input-row select {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #334155;
+    }
+    .toggle-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    .calc-result {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .calc-result strong { color: #1d4ed8; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .stat-label { font-size: 11px; color: #64748b; }
+    .stat-value { font-size: 14px; font-weight: 700; color: #0f172a; }
+
+    .warning {
+      display: none;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .cell-info {
+      background: #f1f5f9;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .h3-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .h3-code:hover { background: #cbd5e1; }
+    .hint { font-size: 11px; color: #64748b; margin-top: 6px; }
+
+    #api-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-box {
+      background: #fff;
+      padding: 24px;
+      border-radius: 14px;
+      width: 380px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-box h3 { margin-bottom: 8px; font-size: 16px; }
+    .modal-box p { font-size: 13px; color: #475569; margin-bottom: 14px; line-height: 1.4; }
+    .modal-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .modal-box button {
+      width: 100%;
+      padding: 10px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-box button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+  <div id="map"></div>
+
+  <div class="panel">
+    <h2>
+      Uber H3 Grid Demo
+      <span class="badge" id="zoom-badge">Zoom: 13</span>
+    </h2>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="res-slider">H3 Resolution</label>
+        <span id="res-value"></span>
+      </div>
+      <input type="range" id="res-slider" min="4" max="11" value="8" />
+    </div>
+
+    <!-- Tiện ích tính k-Ring theo bán kính -->
+    <div class="radius-box">
+      <div class="radius-box-title">Phủ bán kính bằng k-Ring</div>
+      <div class="radius-input-row">
+        <input type="number" id="radius-input" value="2" min="0.05" step="0.1" />
+        <select id="radius-unit">
+          <option value="km" selected>km</option>
+          <option value="m">m</option>
+        </select>
+      </div>
+
+      <div class="toggle-row">
+        <label>
+          <input type="checkbox" id="show-circle-toggle" checked />
+          Hiện vòng tròn bán kính
+        </label>
+      </div>
+      <div class="toggle-row">
+        <label>
+          <input type="checkbox" id="auto-k-toggle" checked />
+          Tự động áp dụng k-Ring
+        </label>
+      </div>
+      <div class="toggle-row">
+        <label title="Cộng thêm 1 cạnh lục giác để đảm bảo phủ kín ngay cả khi điểm gốc nằm sát mép ô H3">
+          <input type="checkbox" id="safe-mode-toggle" />
+          Chế độ an toàn (lệch mép ô)
+        </label>
+      </div>
+
+      <div class="calc-result" id="radius-calc-result"></div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="k-slider">k-Ring (gridDisk)</label>
+        <span id="k-value">k = 3 (37 ô)</span>
+      </div>
+      <input type="range" id="k-slider" min="0" max="15" value="3" />
+    </div>
+
+    <div class="stats">
+      <div>
+        <div class="stat-label">Cells đang vẽ</div>
+        <div class="stat-value" id="cell-count">0</div>
+      </div>
+      <div>
+        <div class="stat-label">Diện tích TB / ô</div>
+        <div class="stat-value" id="cell-area">0.737 km²</div>
+      </div>
+    </div>
+
+    <div class="warning" id="warning-box"></div>
+
+    <div class="cell-info" id="cell-info">
+      Click vào một ô H3 trên bản đồ để đặt tâm vòng tròn và xem vùng phủ k-Ring.
+    </div>
+    <div class="hint">Click vào mã H3 để copy nhanh.</div>
+  </div>
+
+  <div id="api-modal">
+    <div class="modal-box">
+      <h3>Nhập Google Maps API Key</h3>
+      <p>Dán API Key vào đây để chạy ngay, hoặc gán cứng vào biến <code>GOOGLE_MAPS_API_KEY</code> trong file HTML.</p>
+      <input type="text" id="api-key-input" placeholder="AIzaSy..." />
+      <button id="load-map-btn">Tải bản đồ</button>
+    </div>
+  </div>
+
+  <script>
+    const GOOGLE_MAPS_API_KEY = "YOUR_API_KEY";
+    console.log("h3 int:" + BigInt('0x8c41436b04d07ff'));
+
+    // Diện tích TB (km²) và chiều dài cạnh TB (mét) của từng mức H3 Resolution
+    const H3_META = {
+      4:  { areaKm2: 1770.348, edgeM: 22606.38, edgeLabel: "22.6 km" },
+      5:  { areaKm2: 252.904,  edgeM: 8544.41,  edgeLabel: "8.54 km" },
+      6:  { areaKm2: 36.129,   edgeM: 3229.48,  edgeLabel: "3.23 km" },
+      7:  { areaKm2: 5.161,    edgeM: 1220.63,  edgeLabel: "1.22 km" },
+      8:  { areaKm2: 0.737,    edgeM: 461.35,   edgeLabel: "461 m" },
+      9:  { areaKm2: 0.105,    edgeM: 174.38,   edgeLabel: "174 m" },
+      10: { areaKm2: 0.0150,   edgeM: 65.91,    edgeLabel: "65.9 m" },
+      11: { areaKm2: 0.00215,  edgeM: 24.91,    edgeLabel: "24.9 m" }
+    };
+
+    const MAX_CELLS = 2500;
+    const MAX_RENDER_K = 15; // Giới hạn vẽ tối đa k=15 (721 ô) để tránh lag
+
+    let map;
+    let radiusCircle;
+    let currentRes = 8;
+    let currentK = 3;
+    let hoveredCell = null;
+    let selectedCell = null;
+    let diskCells = new Set();
+
+    const resSlider = document.getElementById("res-slider");
+    const resValue = document.getElementById("res-value");
+    const kSlider = document.getElementById("k-slider");
+    const kValue = document.getElementById("k-value");
+    const radiusInput = document.getElementById("radius-input");
+    const radiusUnit = document.getElementById("radius-unit");
+    const showCircleToggle = document.getElementById("show-circle-toggle");
+    const autoKToggle = document.getElementById("auto-k-toggle");
+    const safeModeToggle = document.getElementById("safe-mode-toggle");
+    const radiusCalcResult = document.getElementById("radius-calc-result");
+    const zoomBadge = document.getElementById("zoom-badge");
+    const cellCountEl = document.getElementById("cell-count");
+    const cellAreaEl = document.getElementById("cell-area");
+    const warningBox = document.getElementById("warning-box");
+    const cellInfoEl = document.getElementById("cell-info");
+
+
+    // console.log(h3.getHexagonEdgeLengthAvg(4, h3.UNITS.m));
+    // console.log(h3.getHexagonEdgeLengthAvg(5, h3.UNITS.m));
+    // console.log(h3.getHexagonEdgeLengthAvg(6, h3.UNITS.m));
+    // console.log(h3.getHexagonEdgeLengthAvg(7, h3.UNITS.m));
+    // console.log(h3.getHexagonEdgeLengthAvg(8, h3.UNITS.m));
+    // console.log(h3.getHexagonEdgeLengthAvg(9, h3.UNITS.m));
+    // console.log(h3.getHexagonEdgeLengthAvg(10, h3.UNITS.m));
+    // console.log(h3.getHexagonEdgeLengthAvg(11, h3.UNITS.m));
+    // console.log(h3.getHexagonEdgeLengthAvg(12, h3.UNITS.m));
+
+
+    function loadGoogleMaps(apiKey) {
+      const script = document.createElement("script");
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=initMap`;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+    function formatEdge(meters) {
+  return meters >= 1000
+    ? `${(meters / 1000).toFixed(2)} km`
+    : `${Math.round(meters)} m`;
+}
+
+function updateResLabel() {
+  const edgeM = h3.getHexagonEdgeLengthAvg(currentRes, h3.UNITS.m);
+  const areaKm2 = h3.getHexagonAreaAvg(currentRes, h3.UNITS.km2);
+
+  resValue.textContent = `Res ${currentRes} (~${formatEdge(edgeM)} cạnh)`;
+  cellAreaEl.textContent = `${areaKm2 < 0.1 ? areaKm2.toFixed(4) : areaKm2.toFixed(3)} km²`;
+}
+
+    function getRadiusMeters() {
+      const val = parseFloat(radiusInput.value);
+      if (isNaN(val) || val <= 0) return 0;
+      return radiusUnit.value === "km" ? val * 1000 : val;
+    }
+
+    /**
+     * Tính k-ring tối thiểu để phủ kín hình tròn bán kính R (mét):
+     * - Bán kính nội tiếp 1 ô lục giác: r_in = edge * sqrt(3) / 2
+     * - Khoảng cách ngắn nhất từ tâm ô trung tâm ra biên ngoài của k-ring: (2k + 1) * r_in
+     * - Nếu bật safeMode (điểm query lệch tối đa 1 * edge so với tâm ô): cần phủ R + edge
+     */
+    function calculateRequiredK(radiusM, res, safeMode) {
+      // const edgeM = H3_META[res].edgeM;
+      // console.log(edgeM)
+      // const inradius = edgeM * (Math.sqrt(3) / 2);
+      // const effectiveRadius = safeMode ? radiusM + edgeM : radiusM;
+      // const k = Math.max(0, Math.ceil((effectiveRadius / inradius - 1) / 2));
+      // console.log(k)
+      // const minCoveredM = (2 * k + 1) * inradius - (safeMode ? edgeM : 0);
+      // console.log(minCoveredM);
+      // return { k, minCoveredM, totalCells: 1 + 3 * k * (k + 1) };
+    
+    // Lấy độ dài cạnh chuẩn v4.x (hoặc đo cạnh thực tế của ô đang chọn nếu đã click)
+      let edgeM = h3.getHexagonEdgeLengthAvg(res, h3.UNITS.m);
+
+      if (selectedCell) {
+        const boundary = h3.cellToBoundary(selectedCell); // [[lat, lng], ...]
+        console.log(boundary);
+        edgeM = h3.greatCircleDistance(boundary[0], boundary[1], h3.UNITS.m);
+        console.log(edgeM);
+      }
+
+      const inradius = edgeM * (Math.sqrt(3) / 2);
+      const effectiveRadius = safeMode ? radiusM + edgeM : radiusM;
+      console.log("r=", effectiveRadius);
+      const k = Math.max(0, Math.ceil((effectiveRadius / edgeM - 0.5) / 1.5));
+      console.log("k=", k);
+      const minCoveredM = (1.5 * k + 0.5) * edgeM - (safeMode ? edgeM : 0);
+      const maxCoveredM = (2 * k + 1) * inradius - (safeMode ? edgeM : 0);  
+      console.log("min", minCoveredM);
+      return { k, minCoveredM, maxCoveredM, totalCells: 1 + 3 * k * (k + 1) };
+    }
+
+    function updateRadiusAndK() {
+      const radiusM = getRadiusMeters();
+      const safeMode = safeModeToggle.checked;
+      const { k, minCoveredM, maxCoveredM, totalCells } = calculateRequiredK(radiusM, currentRes, safeMode);
+
+      const coveredText = minCoveredM >= 1000
+        ? `${(minCoveredM / 1000).toFixed(2)} km`
+        : `${Math.round(minCoveredM)} m`;
+
+      const maxCoveredText = maxCoveredM >= 1000
+        ? `${(maxCoveredM / 1000).toFixed(2)} km`
+        : `${Math.round(maxCoveredM)} m`;
+
+      let note = "";
+      if (k > MAX_RENDER_K) {
+        note = `<div style="color:#b45309;">⚠️ k = ${k} vượt giới hạn vẽ (${MAX_RENDER_K}), hãy giảm Res hoặc bán kính.</div>`;
+      }
+
+      radiusCalcResult.innerHTML = `
+        <div>Cần tối thiểu: <strong>k = ${k}</strong> (${totalCells.toLocaleString()} ô)</div>
+        <div>Bán kính phủ kín tối thiểu: <strong>${coveredText}</strong></div>
+        <div>Bán kính phủ kín tối đa: <strong>${maxCoveredText}</strong></div>
+        ${note}
+      `;
+
+      if (autoKToggle.checked) {
+        currentK = Math.min(k, MAX_RENDER_K);
+        kSlider.value = currentK;
+        updateKLabel();
+        refreshDiskAndCircle();
+      } else {
+        updateCircleOnly();
+      }
+    }
+
+    function updateKLabel() {
+      const totalDisk = 1 + 3 * currentK * (currentK + 1);
+      kValue.textContent = `k = ${currentK} (${totalDisk.toLocaleString()} ô)`;
+    }
+
+    function updateCircleOnly() {
+      if (!radiusCircle || !map) return;
+      if (selectedCell && showCircleToggle.checked) {
+        const [lat, lng] = h3.cellToLatLng(selectedCell);
+        radiusCircle.setCenter({ lat, lng });
+        radiusCircle.setRadius(getRadiusMeters());
+        radiusCircle.setMap(map);
+      } else {
+        radiusCircle.setMap(null);
+      }
+    }
+
+    function refreshDiskAndCircle() {
+      if (selectedCell) {
+        diskCells = new Set(h3.gridDisk(selectedCell, currentK));
+        if (map) map.data.setStyle(getFeatureStyle);
+      }
+      updateCircleOnly();
+    }
+
+    window.initMap = function () {
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 21.0285, lng: 105.8542 }, // Hà Nội
+        zoom: 13,
+        mapTypeControl: false,
+        streetViewControl: false
+      });
+
+      // Vòng tròn bán kính (clickable: false để không chặn click vào H3 cell bên dưới)
+      radiusCircle = new google.maps.Circle({
+        strokeColor: "#16a34a",
+        strokeOpacity: 0.9,
+        strokeWeight: 2.2,
+        fillColor: "#22c55e",
+        fillOpacity: 0.12,
+        clickable: false
+      });
+
+      map.data.setStyle(getFeatureStyle);
+
+      map.data.addListener("mouseover", (e) => {
+        hoveredCell = e.feature.getProperty("h3Index");
+        map.data.setStyle(getFeatureStyle);
+        updateCellInfo(hoveredCell, "Đang trỏ chuột");
+      });
+
+      map.data.addListener("mouseout", () => {
+        hoveredCell = null;
+        map.data.setStyle(getFeatureStyle);
+        if (selectedCell) updateCellInfo(selectedCell, "Tâm vòng tròn");
+      });
+
+      map.data.addListener("click", (e) => {
+        selectedCell = e.feature.getProperty("h3Index");
+        updateRadiusAndK();
+        refreshDiskAndCircle();
+        updateCellInfo(selectedCell, "Tâm vòng tròn");
+      });
+
+      map.addListener("idle", renderH3Grid);
+      map.addListener("zoom_changed", () => {
+        zoomBadge.textContent = `Zoom: ${map.getZoom()}`;
+      });
+
+      updateResLabel();
+      updateRadiusAndK();
+    };
+
+    function getFeatureStyle(feature) {
+      const id = feature.getProperty("h3Index");
+      if (id === selectedCell) {
+        return { fillColor: "#dc2626", fillOpacity: 0.45, strokeColor: "#991b1b", strokeWeight: 2.2, zIndex: 3 };
+      }
+      if (diskCells.has(id)) {
+        return { fillColor: "#f97316", fillOpacity: 0.25, strokeColor: "#ea580c", strokeWeight: 1.4, zIndex: 2 };
+      }
+      if (id === hoveredCell) {
+        return { fillColor: "#2563eb", fillOpacity: 0.28, strokeColor: "#1d4ed8", strokeWeight: 1.8, zIndex: 2 };
+      }
+      return { fillColor: "#3b82f6", fillOpacity: 0.06, strokeColor: "#2563eb", strokeOpacity: 0.55, strokeWeight: 1, zIndex: 1 };
+    }
+
+    function estimateViewportAreaKm2(ne, sw) {
+      const latDiff = Math.abs(ne.lat() - sw.lat());
+      let lngDiff = ne.lng() - sw.lng();
+      if (lngDiff < 0) lngDiff += 360;
+      const avgLatRad = ((ne.lat() + sw.lat()) / 2) * (Math.PI / 180);
+      return (latDiff * 111.32) * (lngDiff * 111.32 * Math.cos(avgLatRad));
+    }
+
+    function clearGrid() {
+      map.data.forEach((feature) => map.data.remove(feature));
+    }
+
+    function renderH3Grid() {
+      if (!map) return;
+      const bounds = map.getBounds();
+      if (!bounds) return;
+
+      const ne = bounds.getNorthEast();
+      const sw = bounds.getSouthWest();
+
+      const areaKm2 = estimateViewportAreaKm2(ne, sw);
+      const estimatedCells = Math.ceil(areaKm2 / H3_META[currentRes].areaKm2);
+
+      if (estimatedCells > MAX_CELLS) {
+        clearGrid();
+        cellCountEl.textContent = "0";
+        warningBox.style.display = "block";
+        warningBox.textContent = `Khung nhìn ước tính ~${estimatedCells.toLocaleString()} ô (vượt ngưỡng ${MAX_CELLS}). Hãy zoom gần hơn hoặc giảm Resolution.`;
+        return;
+      }
+
+      warningBox.style.display = "none";
+
+      const latPad = (ne.lat() - sw.lat()) * 0.08;
+      const lngPad = (ne.lng() - sw.lng()) * 0.08;
+      const north = Math.min(85, ne.lat() + latPad);
+      const south = Math.max(-85, sw.lat() - latPad);
+      const east = ne.lng() + lngPad;
+      const west = sw.lng() - lngPad;
+
+      const viewportPolygon = [
+        [north, west],
+        [north, east],
+        [south, east],
+        [south, west],
+        [north, west]
+      ];
+
+      const cells = h3.polygonToCells(viewportPolygon, currentRes);
+
+      if (cells.length > MAX_CELLS) {
+        clearGrid();
+        cellCountEl.textContent = "0";
+        warningBox.style.display = "block";
+        warningBox.textContent = `Số ô thực tế là ${cells.length.toLocaleString()} (vượt ${MAX_CELLS}). Hãy zoom gần hơn.`;
+        return;
+      }
+
+      clearGrid();
+
+      const features = cells.map((h3Index) => ({
+        type: "Feature",
+        properties: { h3Index },
+        geometry: {
+          type: "Polygon",
+          coordinates: [h3.cellToBoundary(h3Index, true)]
+        }
+      }));
+
+      map.data.addGeoJson({ type: "FeatureCollection", features });
+      cellCountEl.textContent = cells.length.toLocaleString();
+    }
+
+    function updateCellInfo(h3Index, label) {
+      const [lat, lng] = h3.cellToLatLng(h3Index);
+      cellInfoEl.innerHTML = `
+        <div><strong>${label}:</strong></div>
+        <div>Index: <span class="h3-code" onclick="copyH3('${h3Index}')" title="Click để copy">${h3Index}</span></div>
+        <div>Tâm: ${lat.toFixed(6)}, ${lng.toFixed(6)}</div>
+        <div>Res: ${h3.getResolution(h3Index)}</div>
+      `;
+    }
+
+    window.copyH3 = function (text) {
+      navigator.clipboard.writeText(text);
+    };
+
+    // Event Listeners
+    resSlider.addEventListener("input", () => {
+      currentRes = Number(resSlider.value);
+      updateResLabel();
+      selectedCell = null;
+      diskCells.clear();
+      updateRadiusAndK();
+      renderH3Grid();
+    });
+
+    kSlider.addEventListener("input", () => {
+      autoKToggle.checked = false; // Kéo tay thì tắt auto-k để bạn tự so sánh
+      currentK = Number(kSlider.value);
+      updateKLabel();
+      refreshDiskAndCircle();
+    });
+
+    radiusInput.addEventListener("input", updateRadiusAndK);
+    radiusUnit.addEventListener("change", updateRadiusAndK);
+    showCircleToggle.addEventListener("change", updateCircleOnly);
+    autoKToggle.addEventListener("change", updateRadiusAndK);
+    safeModeToggle.addEventListener("change", updateRadiusAndK);
+
+    // Khởi chạy
+    if (GOOGLE_MAPS_API_KEY && GOOGLE_MAPS_API_KEY !== "YOUR_API_KEY") {
+      loadGoogleMaps(GOOGLE_MAPS_API_KEY);
+    } else {
+      const modal = document.getElementById("api-modal");
+      modal.style.display = "flex";
+      document.getElementById("load-map-btn").addEventListener("click", () => {
+        const key = document.getElementById("api-key-input").value.trim();
+        if (!key) return alert("Vui lòng nhập API Key.");
+        modal.style.display = "none";
+        loadGoogleMaps(key);
+      });
+    }
+  </script>
+</body>
+</html>

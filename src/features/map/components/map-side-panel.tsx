@@ -3,32 +3,14 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export type MapSidePanelProps = {
-  /** Trạng thái mở / đóng của panel */
   isOpen: boolean
-  /** Hàm callback khi người dùng yêu cầu đóng panel */
   onClose: () => void
-  /** Tiêu đề thanh header của panel (nếu có) */
   title?: React.ReactNode
-  /** Nội dung bên trong panel */
   children: React.ReactNode
-  /** Tuỳ biến thêm CSS class cho khung panel */
   className?: string
-  /** Nhãn trợ năng vùng panel */
   ariaLabel?: string
 }
 
-/**
- * Khung panel bên trái bản đồ (MapSidePanel) theo mục 6.4b và M17.
- * Dùng chung cho PlaceDetailModal, TopicPostsModal, và SearchResultsPanel:
- * - Thuần Tailwind, không dùng Dialog hay Sheet của shadcn (tránh tạo backdrop/overlay và chặn tương tác bản đồ)
- * - Tuyệt đối KHÔNG có role="dialog" hay aria-modal="true" để bản đồ xung quanh vẫn thao tác kéo/zoom bình thường
- * - Desktop (>= lg): nằm bên trái, ngay dưới thanh tìm kiếm + chip bán kính, rộng clamp(20rem, 33%, 26rem)
- * - Mobile (< lg): bottom sheet không backdrop cao ~60dvh, bản đồ phía trên vẫn thao tác được
- * - Hiệu ứng trượt: trượt ra từ bên trái trên desktop, từ dưới lên trên mobile
- * - Chỉ có DUY NHẤT một nút đóng × (kích thước chuẩn 40x40px)
- * - Hỗ trợ đóng bằng phím Escape
- * - Nội dung bên trong cuộn dọc, chặn triệt để thanh cuộn ngang (overflow-x-hidden, min-w-0)
- */
 export function MapSidePanel({
   isOpen,
   onClose,
@@ -76,13 +58,12 @@ export function MapSidePanel({
     <aside
       aria-label={ariaLabel}
       className={cn(
-        // Khung nền và bố cục nổi trên bản đồ
         'pointer-events-auto absolute z-10 flex flex-col bg-background/95 backdrop-blur-md shadow-xl border border-border/80 overflow-hidden',
-        // Định vị trên màn hình di động (< lg): bottom sheet cao ~60dvh
+        
         'inset-x-0 bottom-0 h-[60dvh] max-h-[75dvh] rounded-t-2xl border-b-0',
-        // Định vị trên màn hình máy tính (>= lg): panel bên trái, dưới thanh tìm kiếm (top-[108px]), rộng tối đa ~1/3 Explore
+        
         'lg:inset-x-auto lg:top-[108px] lg:bottom-3 lg:left-3 lg:h-auto lg:max-h-none lg:w-[clamp(20rem,33%,26rem)] lg:rounded-2xl lg:border',
-        // Hiệu ứng trượt
+        
         'transition-transform duration-300 ease-in-out',
         isVisible
           ? 'translate-y-0 lg:translate-x-0'

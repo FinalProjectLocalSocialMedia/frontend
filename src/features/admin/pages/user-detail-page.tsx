@@ -2,11 +2,14 @@ import { useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
   Copy,
   Edit2,
+  EyeOff,
   FileText,
   Lock,
   Mail,
+  MessageSquare,
   Phone,
   RefreshCw,
   Shield,
@@ -15,6 +18,7 @@ import {
   User,
   UserCheck,
   UserX,
+  XCircle,
 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -35,7 +39,7 @@ import {
   ROLE_LABELS,
   SANCTION_TYPE_LABELS,
 } from '@/features/admin-moderation/lib/labels'
-import type { Role, UserRef } from '@/features/admin-moderation/lib/types'
+import type { EvidenceAttachment, Role, UserRef } from '@/features/admin-moderation/lib/types'
 import { useLockUser, useUnlockUser, useWarnUser } from '@/features/moderation/api/accounts.queries'
 import { cn } from '@/lib/utils'
 import { useAdminUserDetail } from '../api/users.queries'
@@ -126,11 +130,11 @@ export function UserDetailPage() {
     toast.success(`Đã sao chép ${label}`)
   }
 
-  const handleWarnConfirm = async (message: string) => {
+  const handleWarnConfirm = async (message: string, evidence?: EvidenceAttachment) => {
     try {
       await warnMutation.mutateAsync({
         userId: user.id,
-        input: { message },
+        input: { message, ...evidence },
       })
       toast.success(`Đã gửi cảnh báo tới ${user.displayName}`)
       refetch()
@@ -140,11 +144,11 @@ export function UserDetailPage() {
     }
   }
 
-  const handleLockConfirm = async (reason: string) => {
+  const handleLockConfirm = async (reason: string, evidence?: EvidenceAttachment) => {
     try {
       await lockMutation.mutateAsync({
         userId: user.id,
-        input: { reason },
+        input: { reason, ...evidence },
       })
       toast.success(`Đã khoá tài khoản của ${user.displayName}`)
       refetch()
@@ -169,11 +173,11 @@ export function UserDetailPage() {
   }
 
   const genderLabel =
-    user.profile?.gender === 1
+    user.profile?.gender === 'MALE'
       ? 'Nam'
-      : user.profile?.gender === 0
+      : user.profile?.gender === 'FEMALE'
         ? 'Nữ'
-        : user.profile?.gender === 2
+        : user.profile?.gender === 'OTHER'
           ? 'Khác'
           : 'Chưa cập nhật'
 
@@ -216,16 +220,18 @@ export function UserDetailPage() {
             </Button>
           </Can>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setWarnDialogOpen(true)}
-            disabled={isSelf || isTargetAdmin || isDeleted}
-            className="gap-1.5 text-xs text-amber-600 dark:text-amber-500 hover:text-amber-700"
-          >
-            <AlertTriangle className="size-3.5" />
-            Cảnh báo
-          </Button>
+          {!isTargetAdmin && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setWarnDialogOpen(true)}
+              disabled={isSelf || isDeleted}
+              className="gap-1.5 text-xs text-amber-600 dark:text-amber-500 hover:text-amber-700"
+            >
+              <AlertTriangle className="size-3.5" />
+              Cảnh báo
+            </Button>
+          )}
 
           {user.status === 'LOCKED' ? (
             <Button
@@ -250,18 +256,20 @@ export function UserDetailPage() {
             </Button>
           )}
 
-          <Can permission="users.delete">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setDeleteDialogOpen(true)}
-              disabled={isSelf || isDeleted}
-              className="gap-1.5 text-xs text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="size-3.5" />
-              Xoá
-            </Button>
-          </Can>
+          {!isTargetAdmin && (
+            <Can permission="users.delete">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDeleteDialogOpen(true)}
+                disabled={isSelf || isDeleted}
+                className="gap-1.5 text-xs text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="size-3.5" />
+                Xoá
+              </Button>
+            </Can>
+          )}
         </div>
       </div>
 
@@ -387,57 +395,172 @@ export function UserDetailPage() {
         </div>
       )}
 
-      {/* Chỉ số hoạt động */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs">Bài viết đã tạo</CardDescription>
-            <CardTitle className="text-2xl font-bold flex items-center justify-between">
-              <span>{user.stats?.posts ?? 0}</span>
-              <FileText className="size-5 text-muted-foreground/50" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            Tổng số bài viết công khai trên nền tảng
-          </CardContent>
-        </Card>
+      {/* Chỉ số hoạt động kiểm duyệt (hiển thị cho MODERATOR và ADMIN) */}
+      {(role === 'MODERATOR' || role === 'ADMIN') && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Báo cáo đã xử lý</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  {user.staffStats?.reportsResolved ?? 0}
+                </span>
+                <CheckCircle2 className="size-5 text-emerald-500/60" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số báo cáo đã duyệt &amp; giải quyết
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs">Báo cáo vi phạm</CardDescription>
-            <CardTitle className="text-2xl font-bold flex items-center justify-between">
-              <span
-                className={
-                  user.stats && user.stats.reportsAgainst > 0
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : ''
-                }
-              >
-                {user.stats?.reportsAgainst ?? 0}
-              </span>
-              <UserX className="size-5 text-amber-500/50" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            Số lượt tài khoản hoặc nội dung bị cộng đồng tố cáo
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Báo cáo đã bác bỏ</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span>{user.staffStats?.reportsRejected ?? 0}</span>
+                <XCircle className="size-5 text-muted-foreground/50" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số báo cáo xác nhận không vi phạm
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs">Lệnh cảnh báo</CardDescription>
-            <CardTitle className="text-2xl font-bold flex items-center justify-between">
-              <span className={user.stats && user.stats.warnings > 0 ? 'text-destructive' : ''}>
-                {user.stats?.warnings ?? 0}
-              </span>
-              <AlertTriangle className="size-5 text-destructive/50" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            Số lần đã nhận thông báo cảnh báo từ ban kiểm duyệt
-          </CardContent>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Tài khoản đã khoá</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span className="text-destructive">{user.staffStats?.accountsLocked ?? 0}</span>
+                <Lock className="size-5 text-destructive/50" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số tài khoản (phân biệt) đã từng khoá
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Tài khoản đã cảnh báo</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span className="text-amber-600 dark:text-amber-400">
+                  {user.staffStats?.accountsWarned ?? 0}
+                </span>
+                <AlertTriangle className="size-5 text-amber-500/60" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số tài khoản (phân biệt) đã gửi cảnh báo
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Bài viết đã gỡ</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span>{user.staffStats?.postsRemoved ?? 0}</span>
+                <Trash2 className="size-5 text-destructive/50" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số bài viết (phân biệt) đã gỡ bỏ
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Bài viết đã ẩn</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span>{user.staffStats?.postsHidden ?? 0}</span>
+                <EyeOff className="size-5 text-amber-500/60" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số bài viết (phân biệt) đã từng ẩn
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Bình luận đã gỡ</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span>{user.staffStats?.commentsRemoved ?? 0}</span>
+                <MessageSquare className="size-5 text-destructive/50" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số bình luận (phân biệt) đã gỡ bỏ
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Bình luận đã ẩn</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span>{user.staffStats?.commentsHidden ?? 0}</span>
+                <EyeOff className="size-5 text-blue-500/60" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số bình luận (phân biệt) đã từng ẩn
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Chỉ số hoạt động (chỉ hiển thị cho người dùng thường) */}
+      {role === 'NORMAL_USER' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Bài viết đã tạo</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span>{user.stats?.posts ?? 0}</span>
+                <FileText className="size-5 text-muted-foreground/50" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Tổng số bài viết đã tạo trên nền tảng (bao gồm tất cả trạng thái)
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Báo cáo vi phạm</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span
+                  className={
+                    user.stats && user.stats.reportsAgainst > 0
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : ''
+                  }
+                >
+                  {user.stats?.reportsAgainst ?? 0}
+                </span>
+                <UserX className="size-5 text-amber-500/50" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số lượt tài khoản hoặc nội dung bị cộng đồng tố cáo
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs">Lệnh cảnh báo</CardDescription>
+              <CardTitle className="text-2xl font-bold flex items-center justify-between">
+                <span className={user.stats && user.stats.warnings > 0 ? 'text-destructive' : ''}>
+                  {user.stats?.warnings ?? 0}
+                </span>
+                <AlertTriangle className="size-5 text-destructive/50" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-[11px] text-muted-foreground">
+              Số lần đã nhận thông báo cảnh báo từ ban kiểm duyệt
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Thông tin hồ sơ cá nhân */}
@@ -528,62 +651,64 @@ export function UserDetailPage() {
         </Card>
       </div>
 
-      {/* Lịch sử xử phạt */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Lock className="size-4 text-primary" />
-            Lịch sử xử phạt & Chế tài ({user.sanctions?.length ?? 0})
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Toàn bộ các biện pháp cảnh báo hoặc khoá tài khoản đã từng áp dụng với người dùng này.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!user.sanctions || user.sanctions.length === 0 ? (
-            <p className="text-xs text-muted-foreground italic py-3">
-              Tài khoản chưa có tiền án tiền sự hoặc quyết định xử phạt nào.
-            </p>
-          ) : (
-            <div className="divide-y text-xs">
-              {user.sanctions.map((s) => (
-                <div key={s.id} className="py-3 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant={s.type === 'LOCK' ? 'destructive' : 'secondary'}
-                        className="text-[11px] font-semibold"
-                      >
-                        {SANCTION_TYPE_LABELS[s.type] || s.type}
-                      </Badge>
-                      <span className="font-semibold text-foreground">{s.reason}</span>
-                    </div>
-                    <span className="text-muted-foreground text-[11px]">
-                      {formatDateTime(s.issuedAt)}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
-                    <span>
-                      Ban hành bởi:{' '}
-                      <span className="text-foreground">{s.issuedBy?.email || 'Hệ thống'}</span>
-                    </span>
-
-                    {s.liftedAt ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                        Đã mở khoá lúc: {formatDateTime(s.liftedAt)}
-                        {s.liftNote && ` (Ghi chú: ${s.liftNote})`}
+      {/* Lịch sử xử phạt (chỉ hiển thị cho người dùng thường) */}
+      {role === 'NORMAL_USER' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Lock className="size-4 text-primary" />
+              Lịch sử xử phạt & Chế tài ({user.sanctions?.length ?? 0})
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Toàn bộ các biện pháp cảnh báo hoặc khoá tài khoản đã từng áp dụng với người dùng này.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!user.sanctions || user.sanctions.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic py-3">
+                Tài khoản chưa vi phạm và nhận quyết định xử lý nào từ hệ thống.
+              </p>
+            ) : (
+              <div className="divide-y text-xs">
+                {user.sanctions.map((s) => (
+                  <div key={s.id} className="py-3 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={s.type === 'LOCK' ? 'destructive' : 'secondary'}
+                          className="text-[11px] font-semibold"
+                        >
+                          {SANCTION_TYPE_LABELS[s.type] || s.type}
+                        </Badge>
+                        <span className="font-semibold text-foreground">{s.reason}</span>
+                      </div>
+                      <span className="text-muted-foreground text-[11px]">
+                        {formatDateTime(s.issuedAt)}
                       </span>
-                    ) : s.type === 'LOCK' ? (
-                      <span className="text-destructive font-medium">Đang có hiệu lực</span>
-                    ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
+                      <span>
+                        Ban hành bởi:{' '}
+                        <span className="text-foreground">{s.issuedBy?.email || 'Hệ thống'}</span>
+                      </span>
+
+                      {s.liftedAt ? (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                          Đã mở khoá lúc: {formatDateTime(s.liftedAt)}
+                          {s.liftNote && ` (Ghi chú: ${s.liftNote})`}
+                        </span>
+                      ) : s.type === 'LOCK' ? (
+                        <span className="text-destructive font-medium">Đang có hiệu lực</span>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Modal Chỉnh sửa */}
       <UserFormDialog

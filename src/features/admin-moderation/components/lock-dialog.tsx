@@ -16,28 +16,44 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
+import { MODERATION_PRESET_REASONS, OTHER_REASON_VALUE } from '../lib/constants'
 import { initialsOf } from '../lib/labels'
-import type { UserRef } from '../lib/types'
+import type { EvidenceAttachment, UserRef } from '../lib/types'
+import {
+  type EvidenceTypeOption,
+  SanctionEvidenceFields,
+  SanctionReasonPresetSelect,
+} from './sanction-evidence-fields'
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type LockDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   user: UserRef | null
-  onSubmit: (reason: string) => Promise<void> | void
+  onSubmit: (reason: string, evidence?: EvidenceAttachment) => Promise<void> | void
 }
-
-const lockSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(1, 'Vui lòng nhập lý do khoá tài khoản')
-    .max(1000, 'Lý do khoá tối đa 1000 ký tự'),
-})
-
-type LockFormValues = z.infer<typeof lockSchema>
 
 export function LockDialog({ open, onOpenChange, user, onSubmit }: LockDialogProps) {
   const [submitting, setSubmitting] = useState(false)
+  const [selectedPreset, setSelectedPreset] = useState<string>(MODERATION_PRESET_REASONS[0])
+  const [evidenceType, setEvidenceType] = useState<EvidenceTypeOption>('NONE')
+  const [evidenceId, setEvidenceId] = useState('')
+  const [evidenceError, setEvidenceError] = useState<string | undefined>()
+
+  const isOther = selectedPreset === OTHER_REASON_VALUE
+
+  const lockSchema = z.object({
+    reason: isOther
+      ? z
+          .string()
+          .trim()
+          .min(1, 'Vui lòng nhập lý do khoá tài khoản')
+          .max(1000, 'Lý do khoá tối đa 1000 ký tự')
+      : z.string().trim().max(1000, 'Chi tiết bổ sung tối đa 1000 ký tự'),
+  })
+
+  type LockFormValues = z.infer<typeof lockSchema>
 
   const {
     register,
@@ -52,11 +68,36 @@ export function LockDialog({ open, onOpenChange, user, onSubmit }: LockDialogPro
 
   const currentReason = useWatch({ control, name: 'reason' }) || ''
 
+  const resetAll = () => {
+    reset()
+    setSelectedPreset(MODERATION_PRESET_REASONS[0])
+    setEvidenceType('NONE')
+    setEvidenceId('')
+    setEvidenceError(undefined)
+  }
+
   const handleFormSubmit = async (data: LockFormValues) => {
+    setEvidenceError(undefined)
+    let evidence: EvidenceAttachment | undefined
+    if (evidenceType !== 'NONE') {
+      const trimmedId = evidenceId.trim()
+      if (!UUID_REGEX.test(trimmedId)) {
+        setEvidenceError('Vui lòng nhập đúng định dạng UUID của bài viết/bình luận.')
+        return
+      }
+      evidence = { evidenceType, evidenceId: trimmedId }
+    }
+
+    const detail = data.reason.trim()
+    let finalReason = isOther ? detail : detail ? `${selectedPreset}: ${detail}` : selectedPreset
+    if (finalReason.length > 1000) {
+      finalReason = finalReason.slice(0, 1000)
+    }
+
     try {
       setSubmitting(true)
-      await onSubmit(data.reason)
-      reset()
+      await onSubmit(finalReason, evidence)
+      resetAll()
       onOpenChange(false)
     } finally {
       setSubmitting(false)
@@ -64,7 +105,7 @@ export function LockDialog({ open, onOpenChange, user, onSubmit }: LockDialogPro
   }
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) reset()
+    if (!nextOpen) resetAll()
     onOpenChange(nextOpen)
   }
 
@@ -72,7 +113,7 @@ export function LockDialog({ open, onOpenChange, user, onSubmit }: LockDialogPro
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[500px]">
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
           <DialogHeader>
             <div className="flex items-center gap-2 text-destructive">
@@ -80,8 +121,8 @@ export function LockDialog({ open, onOpenChange, user, onSubmit }: LockDialogPro
               <DialogTitle>Khoá tài khoản người dùng</DialogTitle>
             </div>
             <DialogDescription>
-              Tài khoản sẽ bị đình chỉ hoạt động ngay lập tức và không có thời hạn (cho đến khi được
-              mở lại thủ công).
+              Tài khoản sẽ bị đình chỉ hoạt động ngay lập tức. Lý do sẽ được gửi thông báo đến người
+              dùng và ghi vào nhật ký Audit.
             </DialogDescription>
           </DialogHeader>
 
@@ -99,35 +140,62 @@ export function LockDialog({ open, onOpenChange, user, onSubmit }: LockDialogPro
             </div>
           </div>
 
-          {/* Cảnh báo tính chất khoá không thời hạn (D8) */}
           <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive flex gap-2">
             <AlertCircle className="size-4 shrink-0 mt-0.5" />
             <div className="leading-relaxed">
               <strong className="font-semibold">Lưu ý quan trọng:</strong> Biện pháp khoá tài khoản
               áp dụng <strong>cho đến khi được mở lại</strong> (không có thời hạn tự động hết hiệu
-              lực). Người dùng sẽ không thể đăng nhập hoặc thực hiện bất kỳ tương tác nào trên ứng
-              dụng.
+              lực).
             </div>
           </div>
 
           <FieldGroup>
+            <SanctionReasonPresetSelect
+              selectedPreset={selectedPreset}
+              onPresetChange={setSelectedPreset}
+              disabled={submitting}
+            />
+
             <Field>
               <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="lock-reason">Lý do khoá tài khoản</FieldLabel>
+                <FieldLabel htmlFor="lock-reason">
+                  {isOther
+                    ? 'Lý do khoá tài khoản (bắt buộc)'
+                    : 'Ghi chú / chi tiết bổ sung (tuỳ chọn)'}
+                </FieldLabel>
                 <span className="text-[11px] text-muted-foreground">
                   {currentReason.length}/1000
                 </span>
               </div>
               <Textarea
                 id="lock-reason"
-                rows={4}
-                placeholder="Ví dụ: Tài khoản tái phạm nhiều lần hành vi đăng tải nội dung phản cảm và quấy rối người dùng khác..."
+                rows={3}
+                placeholder={
+                  isOther
+                    ? 'Nhập lý do khoá tài khoản...'
+                    : 'Nhập thêm chi tiết nếu cần (không bắt buộc)...'
+                }
                 maxLength={1000}
                 {...register('reason')}
                 disabled={submitting}
               />
               {errors.reason && <FieldError>{errors.reason.message}</FieldError>}
             </Field>
+
+            <SanctionEvidenceFields
+              evidenceType={evidenceType}
+              onEvidenceTypeChange={(val) => {
+                setEvidenceType(val)
+                setEvidenceError(undefined)
+              }}
+              evidenceId={evidenceId}
+              onEvidenceIdChange={(val) => {
+                setEvidenceId(val)
+                setEvidenceError(undefined)
+              }}
+              evidenceError={evidenceError}
+              disabled={submitting}
+            />
           </FieldGroup>
 
           <DialogFooter>

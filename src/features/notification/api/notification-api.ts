@@ -28,12 +28,14 @@ export async function getUnreadCount(): Promise<UnreadCount> {
   return response.data
 }
 
-export async function markRead(id: string): Promise<void> {
-  await apiClient.patch(`/notification/notifications/${id}/read`)
+export async function markRead(id: string): Promise<UnreadCount> {
+  const response = await apiClient.patch<UnreadCount>(`/notification/notifications/${id}/read`)
+  return response.data
 }
 
-export async function markAllRead(): Promise<void> {
-  await apiClient.post('/notification/notifications/read-all')
+export async function markAllRead(): Promise<UnreadCount> {
+  const response = await apiClient.post<UnreadCount>('/notification/notifications/read-all')
+  return response.data
 }
 
 export async function respondFollowRequest(

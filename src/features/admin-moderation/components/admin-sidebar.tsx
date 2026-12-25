@@ -20,11 +20,6 @@ import { roleHasPermission } from '../auth/permissions'
 import { ADMIN_BASE } from '../lib/constants'
 import { ADMIN_NAV } from '../lib/nav'
 
-/**
- * Sidebar quản trị & kiểm duyệt.
- * Tự động lọc mục theo quyền của role hiện tại (mục 5.6).
- * Hiển thị huy hiệu số lượng báo cáo chờ xử lý (pending reports).
- */
 export function AdminSidebar() {
   const { user } = useAuth()
   const location = useLocation()
@@ -107,8 +102,6 @@ export function AdminSidebar() {
 
       <SidebarFooter className="border-t border-sidebar-border p-3 group-data-[collapsible=icon]:hidden">
         <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">Hệ thống quản trị</span>
-          <span>v0.1.0 · Bảo mật</span>
         </div>
       </SidebarFooter>
 
