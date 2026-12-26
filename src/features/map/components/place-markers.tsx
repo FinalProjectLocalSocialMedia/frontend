@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
-import { AdvancedMarker, useMap } from '@vis.gl/react-google-maps'
+import { useMap } from '@vis.gl/react-google-maps'
+import { HtmlOverlayMarker } from '@/components/map/html-overlay-marker'
 import { latLngToPixel, pixelToLatLng } from '@/components/map/geo'
 import { quantile } from '@/components/map/heatmap-layers'
 import { MAP_CONFIG } from '../lib/map-config'
@@ -320,7 +321,7 @@ export function PlaceMarkers({
           : `${item.primaryPlace.name} (${item.totalPostCount} bài viết)`
 
         return (
-          <AdvancedMarker
+          <HtmlOverlayMarker
             key={item.id}
             position={{ lat: item.center.latitude, lng: item.center.longitude }}
             onClick={() => handleItemClick(item)}
@@ -342,7 +343,7 @@ export function PlaceMarkers({
             >
               <span>{item.totalPostCount}</span>
             </button>
-          </AdvancedMarker>
+          </HtmlOverlayMarker>
         )
       })}
     </>

@@ -95,7 +95,7 @@ export const NearbyFeed = ({
                     <button
                         type="button"
                         onClick={openCreate}
-                        className="text-left text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                        className="flex-1 min-w-0 text-left text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                         Có gì đang diễn ra quanh bạn?
                     </button>

@@ -84,7 +84,20 @@ export default function HomeFeed() {
   })
 
   const trendingPostsQuery = useTrendingPostsQuery(undefined, activeTab === 'trending')
-  const trendingKeywordsQuery = useTrendingKeywordsQuery({ limit: 8 })
+  const trendingKeywordsParams = useMemo(
+    () => ({
+      limit: 8,
+      ...(gpsPosition
+        ? {
+            latitude: gpsPosition.latitude,
+            longitude: gpsPosition.longitude,
+            radiusKm,
+          }
+        : {}),
+    }),
+    [gpsPosition, radiusKm],
+  )
+  const trendingKeywordsQuery = useTrendingKeywordsQuery(trendingKeywordsParams)
 
 
 
@@ -189,7 +202,7 @@ export default function HomeFeed() {
             return (
               <Link
                 key={item.keyword}
-                to={`/search?q=${encodeURIComponent(cleanKeyword)}`}
+                to={`/search?q=${encodeURIComponent(cleanKeyword)}&global=1`}
                 className="mb-3 block rounded-lg p-2 text-left transition-colors hover:bg-muted/50"
               >
                 <p className="text-sm font-semibold hover:text-primary">{displayTag}</p>

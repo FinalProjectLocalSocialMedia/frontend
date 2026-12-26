@@ -1,8 +1,14 @@
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { AdvancedMarker } from '@vis.gl/react-google-maps'
 import { GoogleMapsProvider } from '@/components/map/google-maps-provider'
 import { BaseMap } from '@/components/map/base-map'
+import { useTheme } from '@/components/theme-provider'
+import { HtmlOverlayMarker } from '@/components/map/html-overlay-marker'
+import {
+  MAP_STYLE_DARK_MINIMAL,
+  MAP_STYLE_DARK_WITH_POI,
+  MAP_STYLE_LIGHT_MINIMAL,
+} from '@/components/map/map-styles'
 import type { MapViewState } from '@/components/map/map-types'
 import { padBounds } from '@/components/map/geo'
 import { useMapViewportQuery } from '../api/map.queries'
@@ -12,7 +18,7 @@ import { LocateButton } from '../components/locate-button'
 import { UserLocationDot } from '../components/user-location-dot'
 import { RadiusCircle } from '../components/radius-circle'
 import { MapSearchBar } from '../components/map-search-bar'
-import { Moon, Sun } from 'lucide-react'
+import { Eye, EyeOff, Moon, Sun } from 'lucide-react'
 import { DensityLayer } from '../components/density-layer'
 import { DensityLegend } from '../components/density-legend'
 import { PlaceMarkers } from '../components/place-markers'
@@ -54,9 +60,24 @@ export default function ExplorePage() {
   const [searchInputValue, setSearchInputValue] = useState(
     initialPinnedPlace?.name ?? urlState.searchQuery ?? '',
   )
+  const { resolvedTheme } = useTheme()
   const [autoFitRadius, setAutoFitRadius] = useState(false)
-  const [mapColorScheme, setMapColorScheme] = useState<'LIGHT' | 'DARK'>('LIGHT')
+  const [mapColorScheme, setMapColorScheme] = useState<'LIGHT' | 'DARK'>(
+    resolvedTheme === 'dark' ? 'DARK' : 'LIGHT',
+  )
+  const [hideDefaultPoi, setHideDefaultPoi] = useState(true)
   const [currentViewport, setCurrentViewport] = useState<MapViewState | null>(null)
+
+  useEffect(() => {
+    setMapColorScheme(resolvedTheme === 'dark' ? 'DARK' : 'LIGHT')
+  }, [resolvedTheme])
+
+  const activeMapStyles = useMemo(() => {
+    if (mapColorScheme === 'DARK') {
+      return hideDefaultPoi ? MAP_STYLE_DARK_MINIMAL : MAP_STYLE_DARK_WITH_POI
+    }
+    return hideDefaultPoi ? MAP_STYLE_LIGHT_MINIMAL : []
+  }, [mapColorScheme, hideDefaultPoi])
   const [totalPostsInView, setTotalPostsInView] = useState<number>(0)
   const [, setLoadedPlaces] = useState<MapPlace[]>([])
   
@@ -156,15 +177,24 @@ export default function ExplorePage() {
     userHasInteracted: hasUserInteracted || hasInitialContext,
   })
 
-  
+  // Luôn đồng bộ tâm vòng bán kính về vị trí GPS hiện tại nếu người dùng chưa ghim/tìm địa điểm khác
+  useEffect(() => {
+    if (gpsPosition && !redPinPosition) {
+      setAreaCenter(gpsPosition)
+    }
+  }, [gpsPosition, redPinPosition])
+
   const handleMapIdle = useCallback(
     (viewport: MapViewState) => {
-      userInteractedRef.current = true
-      setHasUserInteracted(true)
+      // Không coi sự kiện idle đầu tiên lúc khởi tạo Google Maps là tương tác của người dùng
+      // (nếu gán true ngay sẽ chặn callback GPS tự động căn tâm khi GPS trả về sau vài trăm ms)
+      if (hasRecordedMapReadyRef.current) {
+        userInteractedRef.current = true
+        setHasUserInteracted(true)
+      }
       setCurrentViewport(viewport)
       onCameraIdle(viewport.center, viewport.zoom)
 
-      
       if (!hasRecordedMapReadyRef.current) {
         hasRecordedMapReadyRef.current = true
         performance.mark('map:ready')
@@ -203,6 +233,8 @@ export default function ExplorePage() {
 
   
   const handleLocateMe = useCallback(() => {
+    setRedPinPosition(null)
+    setSearchInputValue('')
     if (gpsPosition) {
       setAreaCenter(gpsPosition)
       setSource('GPS')
@@ -282,12 +314,12 @@ export default function ExplorePage() {
   )
 
   return (
-    <div className="relative size-full h-[calc(100dvh-var(--bottom-nav-h))] overflow-hidden bg-[#e5e3df]">
+    <div className="relative size-full h-[calc(100dvh-var(--bottom-nav-h))] overflow-hidden bg-[#e5e3df] dark:bg-[#242f3e]">
       <GoogleMapsProvider>
         <BaseMap
           center={currentViewport?.center ?? areaCenter}
           zoom={currentViewport?.zoom ?? urlState.zoom}
-          colorScheme={mapColorScheme}
+          styles={activeMapStyles}
           onIdle={handleMapIdle}
           onMapReady={(map) => {
             mapRef.current = map
@@ -321,8 +353,9 @@ export default function ExplorePage() {
 
           
           {redPinPosition && (
-            <AdvancedMarker
+            <HtmlOverlayMarker
               position={{ lat: redPinPosition.latitude, lng: redPinPosition.longitude }}
+              anchor="bottom"
               zIndex={1000}
             />
           )}
@@ -353,6 +386,9 @@ export default function ExplorePage() {
                 setSearchInputValue(val)
                 if (!val) {
                   setRedPinPosition(null)
+                  if (gpsPosition) {
+                    setAreaCenter(gpsPosition)
+                  }
                 }
               }}
               onSelectGooglePlace={({ name, location, viewport }) => {
@@ -390,6 +426,24 @@ export default function ExplorePage() {
               value={urlState.window}
               onChange={setWindow}
             />
+            <button
+              type="button"
+              onClick={() => setHideDefaultPoi((prev) => !prev)}
+              title={
+                hideDefaultPoi
+                  ? 'Đang ẩn POI mặc định của Google Maps — Nhấn để hiện lại'
+                  : 'Đang hiện POI mặc định của Google Maps — Nhấn để ẩn cho gọn'
+              }
+              aria-pressed={hideDefaultPoi}
+              className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium shadow-md backdrop-blur-md transition-colors cursor-pointer ${
+                hideDefaultPoi
+                  ? 'border-border/80 bg-background/95 text-foreground hover:bg-muted'
+                  : 'border-primary/60 bg-primary/10 text-primary hover:bg-primary/15'
+              }`}
+            >
+              {hideDefaultPoi ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+              <span className="hidden sm:inline">{hideDefaultPoi ? 'Ẩn POI' : 'Hiện POI'}</span>
+            </button>
             <button
               type="button"
               onClick={() => setMapColorScheme((prev) => (prev === 'LIGHT' ? 'DARK' : 'LIGHT'))}

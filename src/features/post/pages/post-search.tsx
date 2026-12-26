@@ -29,17 +29,29 @@ export default function PostSearch() {
   const locationName = searchParams.get('locationName') ?? ''
   const rawTopic = searchParams.get('topic') ?? ''
   const topic = rawTopic.replace(/^#/, '').trim()
+  const isGlobalSearch = searchParams.get('global') === '1'
 
   const hasContextFilter = Boolean(locationId || topic)
   const displayLocation = locationName.trim() || 'địa điểm đã chọn'
-  const nearby_map_last_view = localStorage.getItem('nearby_map_last_view') 
-  const radiusKm = nearby_map_last_view ? JSON.parse(nearby_map_last_view).radiusKm : 1;
+
+  let radiusKm: number | undefined
+  if (!isGlobalSearch) {
+    try {
+      const nearbyMapLastView = localStorage.getItem('nearby_map_last_view')
+      radiusKm = nearbyMapLastView ? (JSON.parse(nearbyMapLastView).radiusKm ?? 1) : 1
+    } catch {
+      radiusKm = 1
+    }
+  }
 
   const postsSearch = useSearchPostsQuery({
     q: query,
     locationId: locationId || undefined,
     topic: topic || undefined,
-    coordinates: gpsPosition ? { latitude: gpsPosition.latitude, longitude: gpsPosition.longitude } : undefined,
+    coordinates:
+      !isGlobalSearch && gpsPosition
+        ? { latitude: gpsPosition.latitude, longitude: gpsPosition.longitude }
+        : undefined,
     radiusKm,
   })
 

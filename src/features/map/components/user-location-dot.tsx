@@ -1,4 +1,4 @@
-import { AdvancedMarker } from '@vis.gl/react-google-maps'
+import { HtmlOverlayMarker } from '@/components/map/html-overlay-marker'
 import type { GeoPoint } from '../lib/types'
 
 export type UserLocationDotProps = {
@@ -9,7 +9,7 @@ export function UserLocationDot({ position }: UserLocationDotProps) {
   if (!position) return null
 
   return (
-    <AdvancedMarker
+    <HtmlOverlayMarker
       position={{ lat: position.latitude, lng: position.longitude }}
       title="Vị trí của bạn"
       zIndex={1}
@@ -22,6 +22,6 @@ export function UserLocationDot({ position }: UserLocationDotProps) {
         {/* Core solid blue GPS dot */}
         <span className="relative size-4 rounded-full border-2 border-white bg-sky-500 shadow-md ring-1 ring-sky-600/40" />
       </div>
-    </AdvancedMarker>
+    </HtmlOverlayMarker>
   )
 }
