@@ -18,9 +18,11 @@ import { LocateButton } from '../components/locate-button'
 import { UserLocationDot } from '../components/user-location-dot'
 import { RadiusCircle } from '../components/radius-circle'
 import { MapSearchBar } from '../components/map-search-bar'
-import { Eye, EyeOff, Moon, Sun } from 'lucide-react'
+import { Eye, EyeOff, Hexagon, Moon, Sun } from 'lucide-react'
 import { DensityLayer } from '../components/density-layer'
 import { DensityLegend } from '../components/density-legend'
+import { H3GridControl } from '../components/h3-grid-control'
+import { H3GridOverlay, type H3GridDemoMode, type H3GridStats } from '../components/h3-grid-overlay'
 import { PlaceMarkers } from '../components/place-markers'
 import { PlaceDetailModal } from '../components/place-detail-modal'
 import { type PerformanceMetrics } from '../components/performance-hud'
@@ -66,6 +68,11 @@ export default function ExplorePage() {
     resolvedTheme === 'dark' ? 'DARK' : 'LIGHT',
   )
   const [hideDefaultPoi, setHideDefaultPoi] = useState(true)
+  const [showH3Grid, setShowH3Grid] = useState(false)
+  const [h3GridMode, setH3GridMode] = useState<H3GridDemoMode>('VIEWPORT')
+  const [h3GridResolution, setH3GridResolution] = useState<number>(6)
+  const [h3GridCompact, setH3GridCompact] = useState(false)
+  const [h3GridStats, setH3GridStats] = useState<H3GridStats | null>(null)
   const [currentViewport, setCurrentViewport] = useState<MapViewState | null>(null)
 
   useEffect(() => {
@@ -341,6 +348,17 @@ export default function ExplorePage() {
             onDensityLoaded={handleDensityLoaded}
           />
 
+          <H3GridOverlay
+            enabled={showH3Grid}
+            mode={h3GridMode}
+            resolution={h3GridResolution}
+            compact={h3GridCompact}
+            viewport={currentViewport}
+            center={areaCenter}
+            radiusKm={urlState.radiusKm}
+            onStatsChange={setH3GridStats}
+          />
+
         
           <PlaceMarkers
             viewport={currentViewport}
@@ -428,6 +446,20 @@ export default function ExplorePage() {
             />
             <button
               type="button"
+              onClick={() => setShowH3Grid((prev) => !prev)}
+              title={showH3Grid ? 'Ẩn lưới lục giác H3' : 'Bật lưới lục giác H3 minh hoạ'}
+              aria-pressed={showH3Grid}
+              className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium shadow-md backdrop-blur-md transition-colors cursor-pointer ${
+                showH3Grid
+                  ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+                  : 'border-border/80 bg-background/95 text-foreground hover:bg-muted'
+              }`}
+            >
+              <Hexagon className="size-3.5" />
+              <span className="hidden sm:inline">Lưới H3</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setHideDefaultPoi((prev) => !prev)}
               title={
                 hideDefaultPoi
@@ -457,7 +489,22 @@ export default function ExplorePage() {
         </div>
 
         
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex items-end justify-end px-3 sm:px-4">
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex items-end justify-between gap-3 px-3 sm:px-4">
+          <div className="pointer-events-auto">
+            {showH3Grid && (
+              <H3GridControl
+                mode={h3GridMode}
+                onModeChange={setH3GridMode}
+                resolution={h3GridResolution}
+                onResolutionChange={setH3GridResolution}
+                compact={h3GridCompact}
+                onCompactChange={setH3GridCompact}
+                radiusKm={urlState.radiusKm}
+                stats={h3GridStats}
+                onClose={() => setShowH3Grid(false)}
+              />
+            )}
+          </div>
           <div className="pointer-events-auto">
             <DensityLegend
               window={urlState.window}

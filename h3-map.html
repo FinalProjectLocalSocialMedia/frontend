@@ -77,6 +77,18 @@
     }
     .calc-result strong { color: #1d4ed8; }
 
+    .k-coverage-info {
+      margin-top: 6px;
+      padding: 6px 8px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #7c2d12;
+    }
+    .k-coverage-info strong { color: #c2410c; }
+
     .stats {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -89,6 +101,62 @@
     }
     .stat-label { font-size: 11px; color: #64748b; }
     .stat-value { font-size: 14px; font-weight: 700; color: #0f172a; }
+
+    .viewport-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .viewport-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 600;
+      color: #1e3a8a;
+      font-size: 12px;
+    }
+    .viewport-area-main {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1d4ed8;
+      margin-bottom: 4px;
+    }
+    .viewport-meta {
+      font-size: 11.5px;
+      color: #334155;
+      line-height: 1.5;
+    }
+    .viewport-bounds {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #93c5fd;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 8px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #0f172a;
+    }
+    .viewport-bounds span {
+      color: #475569;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .copy-query-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 5px 8px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-query-btn:hover { background: #bfdbfe; }
 
     .warning {
       display: none;
@@ -120,6 +188,65 @@
     }
     .h3-code:hover { background: #cbd5e1; }
     .hint { font-size: 11px; color: #64748b; margin-top: 6px; }
+
+    .hex-list-box {
+      margin-top: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .hex-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .hex-list-actions {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .hex-list-actions select {
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 11.5px;
+      background: #fff;
+      color: #334155;
+    }
+    .hex-list-actions button {
+      flex: 1;
+      padding: 5px 8px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hex-list-actions button:hover { background: #1d4ed8; }
+    .hex-list-actions button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+    .hex-list-textarea {
+      width: 100%;
+      height: 120px;
+      resize: vertical;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #0f172a;
+    }
 
     #api-modal {
       position: fixed;
@@ -170,6 +297,28 @@
       <span class="badge" id="zoom-badge">Zoom: 13</span>
     </h2>
 
+    <!-- Diện tích Viewport hiện tại -->
+    <div class="viewport-box">
+      <div class="viewport-box-header">
+        <span>Diện tích Viewport</span>
+        <span id="viewport-zoom-label">Zoom 13</span>
+      </div>
+      <div class="viewport-area-main" id="viewport-area">--</div>
+      <div class="viewport-meta">
+        <div>Kích thước: <strong id="viewport-dims">--</strong></div>
+        <div>Ước tính ô H3: <strong id="viewport-est-cells">--</strong></div>
+      </div>
+      <div class="viewport-bounds">
+        <div><span>north:</span> <strong id="vp-north">--</strong></div>
+        <div><span>south:</span> <strong id="vp-south">--</strong></div>
+        <div><span>east:</span> <strong id="vp-east">--</strong></div>
+        <div><span>west:</span> <strong id="vp-west">--</strong></div>
+      </div>
+      <button type="button" class="copy-query-btn" id="copy-viewport-query-btn">
+        Copy query /api/v1/map/viewport
+      </button>
+    </div>
+
     <div class="control-group">
       <div class="control-header">
         <label for="res-slider">H3 Resolution</label>
@@ -217,6 +366,7 @@
         <span id="k-value">k = 3 (37 ô)</span>
       </div>
       <input type="range" id="k-slider" min="0" max="15" value="3" />
+      <div class="k-coverage-info" id="k-coverage-info"></div>
     </div>
 
     <div class="stats">
@@ -236,6 +386,29 @@
       Click vào một ô H3 trên bản đồ để đặt tâm vòng tròn và xem vùng phủ k-Ring.
     </div>
     <div class="hint">Click vào mã H3 để copy nhanh.</div>
+
+    <!-- Danh sách mã hex H3 trong viewport -->
+    <div class="hex-list-box">
+      <div class="hex-list-header">
+        <span>Mã H3 trong Viewport</span>
+        <span class="badge" id="hex-list-count">0</span>
+      </div>
+      <div class="hex-list-actions">
+        <select id="hex-copy-format" title="Định dạng khi copy">
+          <option value="newline" selected>Mỗi dòng 1 mã</option>
+          <option value="comma">Ngăn cách dấu phẩy</option>
+          <option value="json">Mảng JSON</option>
+          <option value="sql">SQL IN (...)</option>
+        </select>
+        <button type="button" id="copy-all-hex-btn" disabled>Copy tất cả</button>
+      </div>
+      <textarea
+        id="viewport-hex-list"
+        class="hex-list-textarea"
+        readonly
+        placeholder="Danh sách mã hex H3 trong viewport sẽ hiện ở đây..."
+      ></textarea>
+    </div>
   </div>
 
   <div id="api-modal">
@@ -278,6 +451,7 @@
     const resValue = document.getElementById("res-value");
     const kSlider = document.getElementById("k-slider");
     const kValue = document.getElementById("k-value");
+    const kCoverageInfo = document.getElementById("k-coverage-info");
     const radiusInput = document.getElementById("radius-input");
     const radiusUnit = document.getElementById("radius-unit");
     const showCircleToggle = document.getElementById("show-circle-toggle");
@@ -285,10 +459,24 @@
     const safeModeToggle = document.getElementById("safe-mode-toggle");
     const radiusCalcResult = document.getElementById("radius-calc-result");
     const zoomBadge = document.getElementById("zoom-badge");
+    const viewportZoomLabel = document.getElementById("viewport-zoom-label");
+    const viewportAreaEl = document.getElementById("viewport-area");
+    const viewportDimsEl = document.getElementById("viewport-dims");
+    const viewportEstCellsEl = document.getElementById("viewport-est-cells");
+    const vpNorthEl = document.getElementById("vp-north");
+    const vpSouthEl = document.getElementById("vp-south");
+    const vpEastEl = document.getElementById("vp-east");
+    const vpWestEl = document.getElementById("vp-west");
+    const copyViewportQueryBtn = document.getElementById("copy-viewport-query-btn");
     const cellCountEl = document.getElementById("cell-count");
     const cellAreaEl = document.getElementById("cell-area");
     const warningBox = document.getElementById("warning-box");
     const cellInfoEl = document.getElementById("cell-info");
+    const hexListCountEl = document.getElementById("hex-list-count");
+    const hexCopyFormatEl = document.getElementById("hex-copy-format");
+    const copyAllHexBtn = document.getElementById("copy-all-hex-btn");
+    const viewportHexListEl = document.getElementById("viewport-hex-list");
+    let currentViewportCells = [];
 
 
     // console.log(h3.getHexagonEdgeLengthAvg(4, h3.UNITS.m));
@@ -316,12 +504,32 @@
 }
 
 function updateResLabel() {
-  const edgeM = h3.getHexagonEdgeLengthAvg(currentRes, h3.UNITS.m);
-  const areaKm2 = h3.getHexagonAreaAvg(currentRes, h3.UNITS.km2);
+  const edgeM = getActiveEdgeMeters(currentRes);
+  const areaKm2 = selectedCell
+    ? h3.cellArea(selectedCell, h3.UNITS.km2)
+    : h3.getHexagonAreaAvg(currentRes, h3.UNITS.km2);
 
-  resValue.textContent = `Res ${currentRes} (~${formatEdge(edgeM)} cạnh)`;
+  const prefix = selectedCell ? "" : "~";
+  resValue.textContent = `Res ${currentRes} (${prefix}${formatEdge(edgeM)} cạnh)`;
   cellAreaEl.textContent = `${areaKm2 < 0.1 ? areaKm2.toFixed(4) : areaKm2.toFixed(3)} km²`;
 }
+
+    function getOriginCellForCalc(res) {
+      if (selectedCell && h3.getResolution(selectedCell) === res) {
+        return selectedCell;
+      }
+      const center = map ? map.getCenter() : null;
+      const lat = center ? center.lat() : 21.0285;
+      const lng = center ? center.lng() : 105.8542;
+      return h3.latLngToCell(lat, lng, res);
+    }
+
+    function getCompactedCellCount(k, res) {
+      if (k > 30) return null; // Tránh chậm nếu k quá lớn
+      const originCell = getOriginCellForCalc(res);
+      const rawCells = h3.gridDisk(originCell, k);
+      return h3.compactCells(rawCells).length;
+    }
 
     function getRadiusMeters() {
       const val = parseFloat(radiusInput.value);
@@ -329,42 +537,69 @@ function updateResLabel() {
       return radiusUnit.value === "km" ? val * 1000 : val;
     }
 
-    /**
-     * Tính k-ring tối thiểu để phủ kín hình tròn bán kính R (mét):
-     * - Bán kính nội tiếp 1 ô lục giác: r_in = edge * sqrt(3) / 2
-     * - Khoảng cách ngắn nhất từ tâm ô trung tâm ra biên ngoài của k-ring: (2k + 1) * r_in
-     * - Nếu bật safeMode (điểm query lệch tối đa 1 * edge so với tâm ô): cần phủ R + edge
-     */
-    function calculateRequiredK(radiusM, res, safeMode) {
-      // const edgeM = H3_META[res].edgeM;
-      // console.log(edgeM)
-      // const inradius = edgeM * (Math.sqrt(3) / 2);
-      // const effectiveRadius = safeMode ? radiusM + edgeM : radiusM;
-      // const k = Math.max(0, Math.ceil((effectiveRadius / inradius - 1) / 2));
-      // console.log(k)
-      // const minCoveredM = (2 * k + 1) * inradius - (safeMode ? edgeM : 0);
-      // console.log(minCoveredM);
-      // return { k, minCoveredM, totalCells: 1 + 3 * k * (k + 1) };
-    
-    // Lấy độ dài cạnh chuẩn v4.x (hoặc đo cạnh thực tế của ô đang chọn nếu đã click)
-      let edgeM = h3.getHexagonEdgeLengthAvg(res, h3.UNITS.m);
-
+    function getActiveEdgeMeters(res) {
       if (selectedCell) {
         const boundary = h3.cellToBoundary(selectedCell); // [[lat, lng], ...]
-        console.log(boundary);
-        edgeM = h3.greatCircleDistance(boundary[0], boundary[1], h3.UNITS.m);
-        console.log(edgeM);
+        return h3.greatCircleDistance(boundary[0], boundary[1], h3.UNITS.m);
+      }
+      return h3.getHexagonEdgeLengthAvg(res, h3.UNITS.m);
+    }
+
+    /**
+     * Tính chính xác bán kính phủ kín tối thiểu (đường tròn nội tiếp k-ring)
+     * và bán kính phủ tối đa (tâm -> đỉnh xa nhất của k-ring) cho độ dài cạnh edgeM:
+     * - k = 0: r_min = (sqrt(3)/2) * a, r_max = a
+     * - k lẻ >= 1: r_min = (1.5k + 0.5) * a
+     * - k chẵn >= 2: r_min = sqrt((1.5k + 0.5)^2 + 0.75) * a
+     * - Mọi k >= 0: r_max = sqrt(3k^2 + 3k + 1) * a
+     * Nếu bật safeMode (điểm query lệch tối đa 1 cạnh so với tâm ô gốc):
+     * - r_min giảm 1 cạnh (không âm), r_max tăng 1 cạnh.
+     */
+    function calculateKRingCoverage(k, edgeM, safeMode) {
+      let exactMinM;
+      if (k === 0) {
+        exactMinM = edgeM * (Math.sqrt(3) / 2);
+      } else if (k % 2 === 1) {
+        exactMinM = (1.5 * k + 0.5) * edgeM;
+      } else {
+        exactMinM = Math.sqrt((1.5 * k + 0.5) ** 2 + 0.75) * edgeM;
       }
 
+      const exactMaxM = Math.sqrt(3 * k * k + 3 * k + 1) * edgeM;
+      const shiftM = safeMode ? edgeM : 0;
+
+      return {
+        minCoveredM: Math.max(0, exactMinM - shiftM),
+        maxCoveredM: exactMaxM + shiftM,
+        totalCells: 1 + 3 * k * (k + 1),
+      };
+    }
+
+    function calculateRequiredK(radiusM, res, safeMode) {
+      const edgeM = getActiveEdgeMeters(res);
       const inradius = edgeM * (Math.sqrt(3) / 2);
       const effectiveRadius = safeMode ? radiusM + edgeM : radiusM;
-      console.log("r=", effectiveRadius);
-      const k = Math.max(0, Math.ceil((effectiveRadius / edgeM - 0.5) / 1.5));
-      console.log("k=", k);
-      const minCoveredM = (1.5 * k + 0.5) * edgeM - (safeMode ? edgeM : 0);
-      const maxCoveredM = (2 * k + 1) * inradius - (safeMode ? edgeM : 0);  
-      console.log("min", minCoveredM);
-      return { k, minCoveredM, maxCoveredM, totalCells: 1 + 3 * k * (k + 1) };
+
+      let k;
+      if (effectiveRadius <= inradius) {
+        k = 0;
+      } else {
+        k = Math.max(1, Math.ceil((effectiveRadius / edgeM - 0.5) / 1.5));
+        // Nếu k-1 là số chẵn, kiểm tra vì r_min thực tế lớn hơn (1.5*(k-1)+0.5) một chút
+        if (k >= 2 && (k - 1) % 2 === 0) {
+          const prevExactMin = Math.sqrt((1.5 * (k - 1) + 0.5) ** 2 + 0.75) * edgeM;
+          if (effectiveRadius <= prevExactMin) {
+            k = k - 1;
+          }
+        }
+      }
+
+      const { minCoveredM, maxCoveredM, totalCells } = calculateKRingCoverage(k, edgeM, safeMode);
+      return { k, minCoveredM, maxCoveredM, totalCells };
+    }
+
+    function formatMeters(m) {
+      return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`;
     }
 
     function updateRadiusAndK() {
@@ -372,13 +607,10 @@ function updateResLabel() {
       const safeMode = safeModeToggle.checked;
       const { k, minCoveredM, maxCoveredM, totalCells } = calculateRequiredK(radiusM, currentRes, safeMode);
 
-      const coveredText = minCoveredM >= 1000
-        ? `${(minCoveredM / 1000).toFixed(2)} km`
-        : `${Math.round(minCoveredM)} m`;
-
-      const maxCoveredText = maxCoveredM >= 1000
-        ? `${(maxCoveredM / 1000).toFixed(2)} km`
-        : `${Math.round(maxCoveredM)} m`;
+      const compactedReq = getCompactedCellCount(k, currentRes);
+      const compactReqText = compactedReq !== null
+        ? ` → <strong>${compactedReq.toLocaleString()} ô</strong> sau compact`
+        : "";
 
       let note = "";
       if (k > MAX_RENDER_K) {
@@ -386,9 +618,9 @@ function updateResLabel() {
       }
 
       radiusCalcResult.innerHTML = `
-        <div>Cần tối thiểu: <strong>k = ${k}</strong> (${totalCells.toLocaleString()} ô)</div>
-        <div>Bán kính phủ kín tối thiểu: <strong>${coveredText}</strong></div>
-        <div>Bán kính phủ kín tối đa: <strong>${maxCoveredText}</strong></div>
+        <div>Cần tối thiểu: <strong>k = ${k}</strong> (${totalCells.toLocaleString()} ô${compactReqText})</div>
+        <div>Bán kính phủ kín tối thiểu: <strong>${formatMeters(minCoveredM)}</strong></div>
+        <div>Bán kính phủ tối đa: <strong>${formatMeters(maxCoveredM)}</strong></div>
         ${note}
       `;
 
@@ -398,13 +630,29 @@ function updateResLabel() {
         updateKLabel();
         refreshDiskAndCircle();
       } else {
+        updateKLabel();
         updateCircleOnly();
       }
     }
 
     function updateKLabel() {
-      const totalDisk = 1 + 3 * currentK * (currentK + 1);
-      kValue.textContent = `k = ${currentK} (${totalDisk.toLocaleString()} ô)`;
+      const edgeM = getActiveEdgeMeters(currentRes);
+      const safeMode = safeModeToggle.checked;
+      const { minCoveredM, maxCoveredM, totalCells } = calculateKRingCoverage(currentK, edgeM, safeMode);
+      const compactedCount = getCompactedCellCount(currentK, currentRes);
+      const savedPct = compactedCount !== null && totalCells > 0
+        ? (((totalCells - compactedCount) / totalCells) * 100).toFixed(1)
+        : null;
+
+      kValue.textContent = compactedCount !== null
+        ? `k = ${currentK} (${totalCells.toLocaleString()} → ${compactedCount.toLocaleString()} ô)`
+        : `k = ${currentK} (${totalCells.toLocaleString()} ô)`;
+
+      kCoverageInfo.innerHTML = `
+        <div>Số ô sau compact: <strong>${compactedCount !== null ? compactedCount.toLocaleString() : "--"} ô</strong>${savedPct !== null ? ` (giảm ${savedPct}% từ ${totalCells.toLocaleString()} ô)` : ""}</div>
+        <div>Phủ kín tối thiểu (k=${currentK}): <strong>${formatMeters(minCoveredM)}</strong></div>
+        <div>Phủ tối đa (k=${currentK}): <strong>${formatMeters(maxCoveredM)}</strong></div>
+      `;
     }
 
     function updateCircleOnly() {
@@ -461,14 +709,22 @@ function updateResLabel() {
 
       map.data.addListener("click", (e) => {
         selectedCell = e.feature.getProperty("h3Index");
+        updateResLabel();
         updateRadiusAndK();
         refreshDiskAndCircle();
         updateCellInfo(selectedCell, "Tâm vòng tròn");
       });
 
-      map.addListener("idle", renderH3Grid);
+      map.addListener("idle", () => {
+        updateViewportStats();
+        renderH3Grid();
+      });
+      map.addListener("bounds_changed", updateViewportStats);
       map.addListener("zoom_changed", () => {
-        zoomBadge.textContent = `Zoom: ${map.getZoom()}`;
+        const z = map.getZoom();
+        zoomBadge.textContent = `Zoom: ${z}`;
+        viewportZoomLabel.textContent = `Zoom ${z}`;
+        updateViewportStats();
       });
 
       updateResLabel();
@@ -489,12 +745,119 @@ function updateResLabel() {
       return { fillColor: "#3b82f6", fillOpacity: 0.06, strokeColor: "#2563eb", strokeOpacity: 0.55, strokeWeight: 1, zIndex: 1 };
     }
 
+    const EARTH_RADIUS_KM = 6371.0088;
+
+    function calculateViewportMetrics(bounds) {
+      const ne = bounds.getNorthEast();
+      const sw = bounds.getSouthWest();
+      const span = bounds.toSpan();
+
+      const lat1Rad = (sw.lat() * Math.PI) / 180;
+      const lat2Rad = (ne.lat() * Math.PI) / 180;
+      const midLatRad = ((sw.lat() + ne.lat()) / 2) * (Math.PI / 180);
+      const latSpanRad = (Math.abs(span.lat()) * Math.PI) / 180;
+      const lngSpanRad = (Math.abs(span.lng()) * Math.PI) / 180;
+
+      // Diện tích hình chữ nhật cầu: R^2 * deltaLng * |sin(lat2) - sin(lat1)|
+      const areaKm2 =
+        EARTH_RADIUS_KM *
+        EARTH_RADIUS_KM *
+        lngSpanRad *
+        Math.abs(Math.sin(lat2Rad) - Math.sin(lat1Rad));
+
+      const heightKm = EARTH_RADIUS_KM * latSpanRad;
+      const widthKm = EARTH_RADIUS_KM * Math.cos(midLatRad) * lngSpanRad;
+
+      return { areaKm2, widthKm, heightKm };
+    }
+
+    function formatArea(areaKm2) {
+      if (areaKm2 < 0.01) {
+        return `${Math.round(areaKm2 * 1e6).toLocaleString()} m²`;
+      }
+      if (areaKm2 < 1) {
+        return `${areaKm2.toFixed(4)} km² (${(areaKm2 * 100).toFixed(2)} ha)`;
+      }
+      if (areaKm2 < 100) {
+        return `${areaKm2.toFixed(2)} km²`;
+      }
+      if (areaKm2 < 10000) {
+        return `${areaKm2.toLocaleString(undefined, { maximumFractionDigits: 1 })} km²`;
+      }
+      return `${Math.round(areaKm2).toLocaleString()} km²`;
+    }
+
+    function formatDistanceKm(km) {
+      if (km < 1) return `${Math.round(km * 1000).toLocaleString()} m`;
+      if (km < 100) return `${km.toFixed(2)} km`;
+      return `${Math.round(km).toLocaleString()} km`;
+    }
+
+    let lastViewportParams = null;
+
+    function updateViewportStats() {
+      if (!map) return;
+      const bounds = map.getBounds();
+      if (!bounds) return;
+
+      const ne = bounds.getNorthEast();
+      const sw = bounds.getSouthWest();
+      const north = ne.lat();
+      const south = sw.lat();
+      const east = ne.lng();
+      const west = sw.lng();
+      const zoom = Math.round(map.getZoom());
+
+      lastViewportParams = { north, south, east, west, zoom };
+
+      const { areaKm2, widthKm, heightKm } = calculateViewportMetrics(bounds);
+      const cellAreaKm2 = h3.getHexagonAreaAvg(currentRes, h3.UNITS.km2);
+      const estCells = Math.ceil(areaKm2 / cellAreaKm2);
+
+      viewportAreaEl.textContent = formatArea(areaKm2);
+      viewportDimsEl.textContent = `${formatDistanceKm(widthKm)} × ${formatDistanceKm(heightKm)}`;
+      viewportEstCellsEl.textContent = `~${estCells.toLocaleString()} ô (Res ${currentRes})`;
+
+      vpNorthEl.textContent = north.toFixed(6);
+      vpSouthEl.textContent = south.toFixed(6);
+      vpEastEl.textContent = east.toFixed(6);
+      vpWestEl.textContent = west.toFixed(6);
+    }
+
     function estimateViewportAreaKm2(ne, sw) {
-      const latDiff = Math.abs(ne.lat() - sw.lat());
+      const lat1Rad = (sw.lat() * Math.PI) / 180;
+      const lat2Rad = (ne.lat() * Math.PI) / 180;
       let lngDiff = ne.lng() - sw.lng();
       if (lngDiff < 0) lngDiff += 360;
-      const avgLatRad = ((ne.lat() + sw.lat()) / 2) * (Math.PI / 180);
-      return (latDiff * 111.32) * (lngDiff * 111.32 * Math.cos(avgLatRad));
+      const lngRad = (lngDiff * Math.PI) / 180;
+      return (
+        EARTH_RADIUS_KM *
+        EARTH_RADIUS_KM *
+        lngRad *
+        Math.abs(Math.sin(lat2Rad) - Math.sin(lat1Rad))
+      );
+    }
+
+    function formatHexList(cells, format) {
+      if (!cells.length) return "";
+      switch (format) {
+        case "comma":
+          return cells.join(", ");
+        case "json":
+          return JSON.stringify(cells);
+        case "sql":
+          return cells.map((c) => `'${c}'`).join(", ");
+        case "newline":
+        default:
+          return cells.join("\n");
+      }
+    }
+
+    function updateHexListUI(cells) {
+      currentViewportCells = cells;
+      hexListCountEl.textContent = cells.length.toLocaleString();
+      copyAllHexBtn.disabled = cells.length === 0;
+      viewportHexListEl.value = formatHexList(cells, hexCopyFormatEl.value);
     }
 
     function clearGrid() {
@@ -515,6 +878,7 @@ function updateResLabel() {
       if (estimatedCells > MAX_CELLS) {
         clearGrid();
         cellCountEl.textContent = "0";
+        updateHexListUI([]);
         warningBox.style.display = "block";
         warningBox.textContent = `Khung nhìn ước tính ~${estimatedCells.toLocaleString()} ô (vượt ngưỡng ${MAX_CELLS}). Hãy zoom gần hơn hoặc giảm Resolution.`;
         return;
@@ -542,6 +906,7 @@ function updateResLabel() {
       if (cells.length > MAX_CELLS) {
         clearGrid();
         cellCountEl.textContent = "0";
+        updateHexListUI([]);
         warningBox.style.display = "block";
         warningBox.textContent = `Số ô thực tế là ${cells.length.toLocaleString()} (vượt ${MAX_CELLS}). Hãy zoom gần hơn.`;
         return;
@@ -560,6 +925,7 @@ function updateResLabel() {
 
       map.data.addGeoJson({ type: "FeatureCollection", features });
       cellCountEl.textContent = cells.length.toLocaleString();
+      updateHexListUI(cells);
     }
 
     function updateCellInfo(h3Index, label) {
@@ -580,6 +946,7 @@ function updateResLabel() {
     resSlider.addEventListener("input", () => {
       currentRes = Number(resSlider.value);
       updateResLabel();
+      updateViewportStats();
       selectedCell = null;
       diskCells.clear();
       updateRadiusAndK();
@@ -598,6 +965,29 @@ function updateResLabel() {
     showCircleToggle.addEventListener("change", updateCircleOnly);
     autoKToggle.addEventListener("change", updateRadiusAndK);
     safeModeToggle.addEventListener("change", updateRadiusAndK);
+
+    copyViewportQueryBtn.addEventListener("click", () => {
+      if (!lastViewportParams) return;
+      const { north, south, east, west, zoom } = lastViewportParams;
+      const query = `/api/v1/map/viewport?north=${north.toFixed(6)}&south=${south.toFixed(6)}&east=${east.toFixed(6)}&west=${west.toFixed(6)}&zoom=${zoom}`;
+      navigator.clipboard.writeText(query);
+      const origText = copyViewportQueryBtn.textContent;
+      copyViewportQueryBtn.textContent = "Đã copy query!";
+      setTimeout(() => { copyViewportQueryBtn.textContent = origText; }, 1200);
+    });
+
+    hexCopyFormatEl.addEventListener("change", () => {
+      viewportHexListEl.value = formatHexList(currentViewportCells, hexCopyFormatEl.value);
+    });
+
+    copyAllHexBtn.addEventListener("click", () => {
+      if (!currentViewportCells.length) return;
+      const text = formatHexList(currentViewportCells, hexCopyFormatEl.value);
+      navigator.clipboard.writeText(text);
+      const origText = copyAllHexBtn.textContent;
+      copyAllHexBtn.textContent = `Đã copy ${currentViewportCells.length} mã!`;
+      setTimeout(() => { copyAllHexBtn.textContent = origText; }, 1200);
+    });
 
     // Khởi chạy
     if (GOOGLE_MAPS_API_KEY && GOOGLE_MAPS_API_KEY !== "YOUR_API_KEY") {
