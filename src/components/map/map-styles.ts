@@ -80,3 +80,17 @@ export const MAP_STYLE_DARK_MINIMAL: google.maps.MapTypeStyle[] = [
   { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0d1b2a' }] },
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#4c6d8a' }] },
 ]
+
+/** Dark mode giữ nguyên các POI mặc định của Google Maps (khi người dùng bật lại POI) */
+export const MAP_STYLE_DARK_WITH_POI: google.maps.MapTypeStyle[] = [
+  { elementType: 'geometry', stylers: [{ color: '#161b26' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#0f131c' }, { weight: 3 }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1a2726' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#222938' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#1b2130' }] },
+  { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#273043' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#334155' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0d1b2a' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#4c6d8a' }] },
+]

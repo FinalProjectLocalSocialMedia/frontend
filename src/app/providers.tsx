@@ -24,7 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
           </ViewTrackerProvider>
         </AuthProvider>
       </ThemeProvider>
-      <ReactQueryDevtools initialIsOpen={false} />
+      {/* <ReactQueryDevtools initialIsOpen={false} /> */}
     </QueryClientProvider>
   )
 }

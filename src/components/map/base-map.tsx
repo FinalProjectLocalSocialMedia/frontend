@@ -1,7 +1,5 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { Map, useMap } from '@vis.gl/react-google-maps'
-import { VITE_GOOGLE_MAPS_ID } from '@/config/env'
-import { useForceLight } from '@/components/theme-provider'
 import { MapContextProvider, type MapContextValue } from './map-context'
 import { DeckOverlay } from './deck-overlay'
 import type { GeoPoint, LatLngBounds, MapViewState } from './map-types'
@@ -11,8 +9,7 @@ export type BaseMapProps = {
   zoom?: number
   minZoom?: number
   maxZoom?: number
-  mapId?: string
-  colorScheme?: 'LIGHT' | 'DARK' | 'FOLLOW_SYSTEM'
+  styles?: google.maps.MapTypeStyle[]
   className?: string
   children?: ReactNode
   onMapReady?: (map: google.maps.Map | null) => void
@@ -89,7 +86,6 @@ function MapSynchronizer({
 
 /**
  * Component vỏ bọc Google Map cơ sở (BaseMap).
- * - Ép buộc giao diện sáng thông qua useForceLight()
  * - Khởi tạo với vector mapId (Cloud styling)
  * - Chỉ cập nhật React state của camera duy nhất khi xảy ra sự kiện 'idle'
  * - Tích hợp duy nhất một DeckOverlay cho các lớp deck.gl
@@ -99,18 +95,21 @@ export function BaseMap({
   zoom = DEFAULT_ZOOM,
   minZoom = MIN_ZOOM,
   maxZoom = MAX_ZOOM,
-  mapId = VITE_GOOGLE_MAPS_ID,
-  colorScheme = 'LIGHT',
+  styles,
   className = 'w-full h-full min-h-[400px]',
   children,
   onIdle,
   onMapClick,
   onMapReady,
 }: BaseMapProps) {
-  useForceLight()
-
   const [mapInstance, setMapInstance] = useState<google.maps.Map | null>(null)
   const [viewport, setViewport] = useState<MapViewState | null>(null)
+
+  // Áp dụng client-side styles tức thì khi đổi chế độ ẩn/hiện POI hoặc Sáng/Tối mà không remount map
+  useEffect(() => {
+    if (!mapInstance) return
+    mapInstance.setOptions({ styles: styles ?? [] })
+  }, [mapInstance, styles])
 
   const handleIdle = (nextViewport: MapViewState) => {
     setViewport(nextViewport)
@@ -156,13 +155,11 @@ export function BaseMap({
     <MapContextProvider value={contextValue}>
       <div className={`relative ${className}`}>
         <Map
-          key={colorScheme}
           defaultCenter={{ lat: center.latitude, lng: center.longitude }}
           defaultZoom={zoom}
           minZoom={minZoom}
           maxZoom={maxZoom}
-          mapId={mapId}
-          colorScheme={colorScheme}
+          styles={styles}
           gestureHandling="greedy"
           clickableIcons={false}
           disableDefaultUI={false}

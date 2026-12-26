@@ -51,7 +51,7 @@ export function AppRouter() {
           element={
             <Suspense
               fallback={
-                <div className="flex h-[calc(100dvh-var(--bottom-nav-h))] w-full items-center justify-center bg-[#e5e3df]">
+                <div className="flex h-[calc(100dvh-var(--bottom-nav-h))] w-full items-center justify-center bg-[#e5e3df] dark:bg-[#242f3e]">
                   <Spinner className="size-6 text-primary" />
                 </div>
               }

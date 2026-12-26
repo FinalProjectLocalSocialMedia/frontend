@@ -1,4 +1,4 @@
-import { AdvancedMarker } from '@vis.gl/react-google-maps'
+import { HtmlOverlayMarker } from '@/components/map/html-overlay-marker'
 import { MapPin } from 'lucide-react'
 import type { GeoPoint } from '../lib/types'
 
@@ -9,7 +9,7 @@ export type CenterPinProps = {
 
 export function CenterPin({ position, label = 'Tâm khu vực' }: CenterPinProps) {
   return (
-    <AdvancedMarker
+    <HtmlOverlayMarker
       position={{ lat: position.latitude, lng: position.longitude }}
       title={label}
       zIndex={5}
@@ -22,6 +22,6 @@ export function CenterPin({ position, label = 'Tâm khu vực' }: CenterPinProps
           {label}
         </div>
       </div>
-    </AdvancedMarker>
+    </HtmlOverlayMarker>
   )
 }
